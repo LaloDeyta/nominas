@@ -1,0 +1,23 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block contenido %}
+<div class="grid2">
+<form method="post" class="card stack">{% csrf_token %}<h2>Solicitar vacaciones o permiso</h2>
+  <div class="form-grid">{% for f in form %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}</div>
+  <div><button class="btn btn-p">Registrar solicitud</button></div>
+  <p class="small">Las vacaciones se validan contra el saldo al autorizar. Se cuentan solo días laborales del horario del empleado; los festivos no cuentan.</p>
+</form>
+<form method="post" action="{% url 'horas_extra_nueva' %}" class="card stack">{% csrf_token %}<h2>Registrar horas extra (supervisor)</h2>
+  <div class="form-grid">{% for f in form_he %}<label>{{ f.label }} {{ f }}</label>{% endfor %}</div>
+  <div><button class="btn btn-p">Registrar</button></div>
+  <p class="small">Las horas extra de campo llegan solas desde la página de checada de WhatsApp.</p>
+</form>
+</div>
+<div class="card scroll"><h2>Saldos de vacaciones (art. 76 LFT, vacaciones dignas)</h2>
+<table class="tbl"><tr><th>ID</th><th>Empleado</th><th>Antigüedad desde</th><th class="num">Años</th><th class="num">Días del año</th><th class="num">Tomados</th><th class="num">En trámite</th><th class="num">Saldo</th><th>Próximo aniversario</th><th class="num">Proporcionales</th><th>Alerta</th></tr>
+{% for e, s in saldos %}<tr><td class="mono">{{ e.numero }}</td><td><a href="{% url 'empleado_detalle' e.numero %}">{{ e.nombre_completo }}</a></td><td>{{ e.inicio_antiguedad|date:"d/m/Y" }}</td>
+<td class="num">{{ s.anios_cumplidos }}</td><td class="num">{{ s.dias_otorgados }}</td><td class="num">{{ s.dias_tomados }}</td><td class="num">{{ s.dias_pendientes_aprobacion|default:"" }}</td><td class="num"><b>{{ s.saldo }}</b></td>
+<td>{{ s.proximo_aniversario|date:"d/m/Y" }} ({{ s.dias_siguiente_anio }} días)</td><td class="num">{{ s.proporcionales }}</td><td>{% if s.alerta %}<span class="badge warn">{{ s.alerta }}</span>{% endif %}</td></tr>{% endfor %}
+</table></div>
+<div class="card"><h2>Solicitudes recientes</h2><table class="tbl"><tr><th>Empleado</th><th>Tipo</th><th>Del</th><th>Al</th><th class="num">Días lab.</th><th>Motivo</th><th>Estatus</th></tr>
+{% for a in solicitudes %}<tr><td>{{ a.empleado.nombre_completo }}</td><td>{{ a.get_tipo_display }}{% if a.folio_incapacidad %} <span class="mono small">{{ a.folio_incapacidad }}</span>{% endif %}</td><td>{{ a.fecha_inicio|date:"d/m/Y" }}</td><td>{{ a.fecha_fin|date:"d/m/Y" }}</td><td class="num">{{ a.dias_laborales }}</td><td>{{ a.motivo }}</td><td><span class="badge {{ a.estatus|estatus_clase }}">{{ a.get_estatus_display }}</span></td></tr>{% endfor %}</table></div>
+{% endblock %}

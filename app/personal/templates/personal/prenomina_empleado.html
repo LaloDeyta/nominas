@@ -1,0 +1,10 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}<a class="btn" href="{% url 'periodo_detalle' pre.periodo.pk %}">Volver</a><button class="btn btn-p" onclick="print()">Imprimir</button>{% endblock %}
+{% block contenido %}
+<div class="card row wrap" style="gap:24px"><div><div class="k">Periodo</div>{{ pre.periodo }}</div><div><div class="k">ID · Código CONTPAQi</div><span class="mono">{{ pre.empleado.numero }} · {{ pre.empleado.contpaqi_codigo|default:"—" }}</span></div><div><div class="k">Salario diario</div>${{ pre.salario_diario }}</div><div><div class="k">Días de pago</div>{{ pre.dias_pago|floatformat:3 }}</div></div>
+<div class="card"><h2>Desglose (cada cifra dice de dónde sale)</h2><table class="tbl"><tr><th>Concepto</th><th>Cálculo</th><th>Origen</th><th class="num">Importe</th></tr>
+{% for l in pre.lineas.all %}<tr><td><b>{{ l.concepto }}</b></td><td>{{ l.detalle }}</td><td class="small">{{ l.origen }}</td><td class="num">{{ l.importe|dinero }}</td></tr>{% endfor %}
+<tr class="total"><td colspan="3">Percepciones estimadas</td><td class="num">{{ pre.total_percepciones|dinero }}</td></tr></table></div>
+<div class="card scroll"><h2>Jornadas del periodo</h2><table class="tbl"><tr>{% for d in dias %}<th class="c">{{ d.fecha|date:"D"|slice:":2" }}<br>{{ d.fecha|date:"d" }}</th>{% endfor %}</tr>
+<tr>{% for d in dias %}<td class="c {{ d.codigo|clase_codigo }}" title="{{ d.descripcion }}">{{ d.codigo }}<div class="small">{{ d.entrada|date:"H:i" }}</div><div class="small">{{ d.salida|date:"H:i" }}</div></td>{% endfor %}</tr></table></div>
+{% endblock %}

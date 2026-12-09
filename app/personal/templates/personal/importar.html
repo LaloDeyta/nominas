@@ -1,0 +1,14 @@
+{% extends "personal/base.html" %}
+{% block acciones %}<a class="btn" href="{% url 'plantilla_importacion' %}">Descargar plantilla Excel</a>{% endblock %}
+{% block contenido %}
+<div class="card stack">
+  <p style="margin:0">Sube un <b>.xlsx</b> o <b>.csv</b> (hasta 5 MB y 2,000 filas). El sistema reconoce las columnas por sus nombres, incluidos los de exportaciones de CONTPAQi o Zada (Código, Apellido paterno, F. alta, SBC…), <b>descarta las columnas que no corresponden</b> a un campo y te muestra una vista previa. Nada se guarda hasta que confirmas.</p>
+  <form method="post" enctype="multipart/form-data" class="row wrap">{% csrf_token %}
+    <label style="min-width:320px">{{ form.archivo.label }} {{ form.archivo }}{{ form.archivo.errors }}</label>
+    <button class="btn btn-p">Analizar archivo</button>
+  </form>
+  <p class="small">Para probar: <a href="/static/personal/ejemplos/empleados_ejemplo.csv" download>empleados_ejemplo.csv</a> trae columnas con nombres distintos, una columna que se descarta y filas con errores a propósito.</p>
+</div>
+<div class="card"><h2>Cargas anteriores</h2><table class="tbl"><tr><th>Fecha</th><th>Archivo</th><th>Válidas</th><th>Con error</th><th>Estatus</th></tr>
+{% for l in lotes %}<tr><td>{{ l.creado_en|date:"d/m/Y H:i" }}</td><td><a href="{% url 'importar_vista_previa' l.pk %}">{{ l.archivo_nombre }}</a></td><td>{{ l.filas_ok }}</td><td>{{ l.filas_error }}</td><td>{{ l.get_estatus_display }}</td></tr>{% empty %}<tr><td colspan="5" class="k">Aún no hay cargas</td></tr>{% endfor %}</table></div>
+{% endblock %}

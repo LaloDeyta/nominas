@@ -1,0 +1,4 @@
+demo.sqlite3
+media/
+staticfiles/
+__pycache__/

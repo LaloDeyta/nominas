@@ -1,0 +1,28 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}
+{% if periodo.estatus == "ABIERTO" %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="calcular">Recalcular</button> <button class="btn btn-p" name="accion" value="autorizar">Autorizar prenómina</button></form>
+{% else %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="reabrir">Reabrir</button></form>{% endif %}
+<a class="btn {% if periodo.estatus != 'ABIERTO' %}btn-p{% endif %}" href="{% url 'periodo_contpaqi' periodo.pk %}">Excel para CONTPAQi</a><button class="btn" onclick="print()">Imprimir</button>{% endblock %}
+{% block contenido %}
+<div class="msg">CONTPAQi Nóminas es el cálculo oficial y timbra los recibos. Aquí se preparan las incidencias del periodo y se estima la percepción bruta (sin ISR, IMSS, caja de ahorro ni préstamos) para revisarla antes de cargarla.</div>
+{% if pendientes %}<div class="msg warning">Hay {{ pendientes }} checadas u horas extra del periodo por autorizar. No cuentan hasta que el supervisor las apruebe. <a href="{% url 'autorizaciones' %}">Ir a autorizaciones</a></div>{% endif %}
+{% if not pres %}<div class="card">Aún no se calcula este periodo. Presiona <b>Recalcular</b>.</div>{% else %}
+<div class="grid">
+  <div class="card kpi"><div class="k">Percepciones estimadas</div><div class="n">{{ totales.total_percepciones|dinero }}</div></div>
+  <div class="card kpi"><div class="k">Faltas</div><div class="n">{{ totales.faltas }}</div></div>
+  <div class="card kpi"><div class="k">Horas extra dobles / triples</div><div class="n">{{ totales.horas_extra_dobles|floatformat:2 }} <small>/ {{ totales.horas_extra_triples|floatformat:2 }}</small></div></div>
+  <div class="card kpi"><div class="k">Domingos trabajados</div><div class="n">{{ totales.domingos }}</div></div>
+  <div class="card kpi"><div class="k">Estatus</div><div class="n" style="font-size:18px">{{ periodo.get_estatus_display }}</div></div>
+</div>
+<div class="print-only"><h2>Prenómina estimada · {{ periodo }}</h2><div class="small">Generado {{ generado|date:"d/m/Y H:i" }}</div></div>
+<div class="card scroll"><table class="tbl">
+  <tr><th>Código</th><th>ID</th><th>Empleado</th><th class="num">SD</th><th class="num">Días pago</th><th class="num">Faltas</th><th class="num">Ret.</th><th class="num">Vac.</th><th class="num">Inc.</th><th class="num">HE 2x</th><th class="num">HE 3x</th><th class="num">Dom.</th><th class="num">Desc./fest. lab.</th><th class="num">Percepciones</th></tr>
+  {% for p in pres %}<tr><td class="mono">{{ p.empleado.contpaqi_codigo|default:"—" }}</td><td class="mono">{{ p.empleado.numero }}</td><td><a href="{% url 'prenomina_empleado' p.pk %}">{{ p.empleado.nombre_completo }}</a></td>
+  <td class="num">{{ p.salario_diario }}</td><td class="num">{{ p.dias_pago|floatformat:3 }}</td><td class="num">{{ p.faltas|default:"" }}</td><td class="num">{{ p.retardos|default:"" }}</td><td class="num">{{ p.dias_vacaciones|default:"" }}</td><td class="num">{{ p.dias_incapacidad|default:"" }}</td>
+  <td class="num">{% if p.horas_extra_dobles %}{{ p.horas_extra_dobles }}{% endif %}</td><td class="num">{% if p.horas_extra_triples %}{{ p.horas_extra_triples }}{% endif %}</td><td class="num">{{ p.domingos|default:"" }}</td><td class="num">{{ p.descansos_laborados|add:p.festivos_laborados|default:"" }}</td><td class="num"><b>{{ p.total_percepciones|dinero }}</b></td></tr>{% endfor %}
+  <tr class="total"><td colspan="5">Total</td><td class="num">{{ totales.faltas }}</td><td class="num">{{ totales.retardos }}</td><td class="num">{{ totales.dias_vacaciones }}</td><td></td><td class="num">{{ totales.horas_extra_dobles }}</td><td class="num">{{ totales.horas_extra_triples }}</td><td class="num">{{ totales.domingos }}</td><td></td><td class="num">{{ totales.total_percepciones|dinero }}</td></tr>
+</table></div>{% endif %}
+<div class="card no-print"><h2>Conceptos CONTPAQi</h2><p class="small">Los marcados “por confirmar” se toman del catálogo de su CONTPAQi en la Fase 0 y se editan en Catálogos (admin), sin programar.</p>
+<table class="tbl"><tr><th>Concepto interno</th><th>Archivo</th><th>Número</th><th>Nombre</th><th>Modo</th><th></th></tr>
+{% for c in conceptos %}<tr><td class="mono">{{ c.clave_interna }}</td><td>{{ c.get_archivo_display }}</td><td class="mono">{{ c.numero }}</td><td>{{ c.nombre }}</td><td>{{ c.get_modo_display }}</td><td>{% if c.confirmado %}<span class="badge ok">Confirmado</span>{% else %}<span class="badge warn">Por confirmar</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endblock %}

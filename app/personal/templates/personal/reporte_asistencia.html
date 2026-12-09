@@ -1,0 +1,20 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}<button class="btn btn-p" onclick="print()">Imprimir / PDF</button>{% endblock %}
+{% block contenido %}
+<form class="filters card no-print" method="get">
+  <label>Periodo<select name="periodo" onchange="this.form.desde.value='';this.form.hasta.value='';this.form.submit()">{% for p in periodos %}<option value="{{ p.pk }}" {% if p == periodo %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+  <label>Desde<input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label><label>Hasta<input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <label>Sucursal<select name="sucursal"><option value="">Todas</option>{% for s in sucursales %}<option value="{{ s.pk }}" {% if f.sucursal == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.nombre }}</option>{% endfor %}</select></label>
+  <label>Modalidad<select name="modalidad"><option value="">Todas</option><option value="SUCURSAL" {% if f.modalidad == "SUCURSAL" %}selected{% endif %}>Sucursal</option><option value="CAMPO" {% if f.modalidad == "CAMPO" %}selected{% endif %}>Campo</option></select></label>
+  <button class="btn">Generar</button>
+</form>
+<div class="print-only"><h2>Reporte de asistencia · {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</h2><div class="small">Generado {{ generado|date:"d/m/Y H:i" }} · Registro electrónico de jornada (art. 132 fr. XXXIV LFT)</div></div>
+<div class="card scroll"><table class="tbl">
+  <tr><th>ID</th><th>Empleado</th>{% for d in fechas %}<th class="c" style="background:#FAFBFC">{{ d|date:"D"|slice:":2" }}<br>{{ d|date:"d" }}</th>{% endfor %}<th class="num">Horas</th><th class="num">Ret.</th><th class="num">Faltas</th><th class="num">Vac.</th></tr>
+  {% for r in filas %}<tr><td class="mono">{{ r.e.numero }}</td><td style="white-space:nowrap">{{ r.e.nombre_completo }}</td>
+    {% for d in r.dias %}<td class="c {{ d.codigo|clase_codigo }}" title="{{ d.fecha|date:'d/m' }} · {{ d.descripcion }}{% if d.entrada %} · {{ d.entrada|date:'H:i' }}–{{ d.salida|date:'H:i' }}{% endif %}">{{ d.codigo }}</td>{% endfor %}
+    <td class="num">{{ r.horas }}</td><td class="num">{{ r.tot.R }}</td><td class="num">{{ r.tot.F }}</td><td class="num">{{ r.tot.VAC }}</td></tr>{% endfor %}
+</table></div>
+<div class="leyenda">{% for k, v in codigos %}<span class="badge {{ k|clase_codigo }}">{{ k }} = {{ v }}</span>{% endfor %}</div>
+<div class="print-only" style="margin-top:30px"><div class="row" style="gap:80px"><div>______________________<br>Elaboró (RH)</div><div>______________________<br>Revisó</div></div></div>
+{% endblock %}

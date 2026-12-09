@@ -1,0 +1,23 @@
+{% extends "personal/base.html" %}
+{% block contenido %}
+<div class="grid2">
+<div class="card stack">
+  <h2>Cómo funciona</h2>
+  <p style="margin:0">En producción el empleado escribe al número de WhatsApp de la empresa (WhatsApp Cloud API de Meta). Aquí lo simulamos: eliges al empleado de campo, escribes como si fueras él y el bot responde con un <b>enlace de un solo uso que vence en 2 minutos</b>. El enlace abre la página de checada, que toma el <b>GPS del teléfono en ese momento</b> y una <b>selfie con la cámara en vivo</b>.</p>
+  <form method="get" class="row"><label style="flex:1">Empleado de campo<select name="e" onchange="this.form.submit()">{% for e in campo %}<option value="{{ e.numero }}" {% if e == emp %}selected{% endif %}>{{ e.numero }} · {{ e.nombre_completo }} · {{ e.sitio_campo|default:"" }}</option>{% endfor %}</select></label></form>
+  {% if destino %}<div class="small">Sitio asignado: <b>{{ destino }}</b>, geocerca de {{ destino.radio_m }} m. Horario: {{ emp.horario }}.</div>{% endif %}
+  <p class="small">Palabras que entiende: <b>entrada</b>, <b>comida</b>, <b>regreso</b>, <b>salida</b> (o <b>hola</b> para que proponga la siguiente). La checada de comida puede hacerse fuera de la geocerca sin pasar a revisión. Si sale 30 min o más después de su horario, la página pregunta por horas extra.</p>
+</div>
+<div class="card" style="background:#E5DDD5;padding:0;overflow:hidden;max-width:420px">
+  <div style="background:#075E54;color:#fff;padding:12px 14px" class="row between"><div><b>Empresa · Asistencia</b><div style="font-size:11px;opacity:.8">Bot de checado (simulado)</div></div>{% if emp %}<a href="?e={{ emp.numero }}&limpiar=1" style="color:#fff;font-size:12px">Limpiar</a>{% endif %}</div>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:8px;min-height:340px">
+    {% for m in chat %}<div style="align-self:{% if m.de == 'empleado' %}flex-end;background:#DCF8C6{% else %}flex-start;background:#fff{% endif %};padding:8px 10px;border-radius:8px;max-width:80%;box-shadow:0 1px 1px rgba(0,0,0,.1)">
+      {{ m.texto }}{% if m.token %}<a class="btn btn-p btn-sm" style="margin-top:8px;width:100%;justify-content:center" href="{% url 'captura' m.token %}" target="_blank">Registrar checada</a>{% endif %}
+      <div style="font-size:10px;color:#777;text-align:right">{{ m.hora }}</div></div>
+    {% empty %}<div class="k" style="text-align:center;margin-top:120px">Escribe “entrada” para empezar</div>{% endfor %}
+  </div>
+  {% if emp %}<form method="post" class="row" style="padding:10px;background:#F0F0F0">{% csrf_token %}<input type="hidden" name="e" value="{{ emp.numero }}">
+    <input type="text" name="texto" placeholder="Escribe un mensaje" autofocus required style="border-radius:20px"><button class="btn btn-p" style="border-radius:20px">Enviar</button></form>{% endif %}
+</div>
+</div>
+{% endblock %}
