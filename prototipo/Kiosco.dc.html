@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Checado web en PC (kiosco)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#15191F;background:#F5F6F8}
+.btn{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:12px 16px;min-height:48px;cursor:pointer;border:1px solid #CDD2D8;background:#fff;color:#15191F}
+.btn-p{background:#0B6E69;border-color:#0B6E69;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.key{font:inherit;font-size:22px;font-weight:600;height:56px;border-radius:10px;border:1px solid #CDD2D8;background:#fff;cursor:pointer;color:#15191F}
+.k{font-size:13px;color:#5B6470}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; box-sizing: border-box">
+  <div style="background: #15191F; color: #fff; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+    <div style="font-weight: 700">Checador · Monterrey Centro</div>
+    <span style="background: #1F3B39; color: #9FE0D8; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 600">PC registrada: Recepción 01</span>
+    <div style="margin-left: auto; text-align: right"><div style="font-size: 22px; font-weight: 700">9:02 a.m.</div><div style="font-size: 12px; color: #AEB6C0">Hora del servidor · martes 16 feb 2027</div></div>
+  </div>
+
+  <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; box-sizing: border-box; align-items: flex-start">
+      <div style="flex: 1 1 300px; min-width: 0; background: #fff; border: 1px solid #E3E6EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="font-weight: 600; font-size: 17px">1. Tu ID y PIN</div>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5B6470">ID de empleado (o escanea el QR de tu gafete)
+          <input class="mono" value="{{ empId }}" onChange="{{ setId }}" style="font-size: 20px; padding: 10px 12px; border: 1px solid #CDD2D8; border-radius: 10px; color: #15191F">
+        </label>
+        <div style="font-size: 13px; color: #5B6470">PIN</div>
+        <div style="display: flex; gap: 10px">
+          <sc-for list="{{ dots }}" as="d" hint-placeholder-count="4"><div style="{{ d.style }}"></div></sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+          <sc-for list="{{ keys }}" as="k" hint-placeholder-count="12"><button type="button" class="key" onClick="{{ k.press }}">{{ k.label }}</button></sc-for>
+        </div>
+        <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #F6E3E3; color: #8B1E1E; border-radius: 8px; padding: 8px 12px; font-size: 13px">{{ err }}</div></sc-if>
+        <div class="k">Prueba con cualquier PIN de 4 dígitos. 0000 simula un PIN incorrecto.</div>
+      </div>
+      <div style="flex: 1 1 300px; min-width: 0; background: #fff; border: 1px solid #E3E6EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="font-weight: 600; font-size: 17px">2. Foto con la webcam</div>
+        <div style="{{ camStyle }}">{{ camTxt }}</div>
+        <button type="button" class="btn" onClick="{{ snap }}">{{ snapLabel }}</button>
+        <div class="k">La foto se toma en vivo; no se pueden subir archivos.</div>
+      </div>
+      <div style="flex: 1 1 260px; min-width: 0; background: #fff; border: 1px solid #E3E6EA; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+        <div style="font-weight: 600; font-size: 17px">3. Tipo de checada</div>
+        <sc-for list="{{ tipos }}" as="t" hint-placeholder-count="4"><button type="button" class="btn" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+        <div class="k">Sugerido según tu última checada.</div>
+        <button type="button" class="btn btn-p" onClick="{{ submit }}" disabled="{{ cant }}" style="margin-top: 8px">Registrar checada</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div style="background: #fff; border: 1px solid #E3E6EA; border-radius: 16px; padding: 32px; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; max-width: 640px">
+        <div style="width: 120px; height: 120px; border-radius: 14px; background: linear-gradient(160deg,#CBD5DF,#8C9BAA); color: #fff; font-size: 36px; font-weight: 700; display: flex; align-items: center; justify-content: center">CM</div>
+        <div style="flex: 1 1 260px">
+          <div style="color: #1E6B34; font-weight: 700">✓ Checada registrada</div>
+          <div style="font-size: 26px; font-weight: 700; margin: 4px 0">Carlos Méndez</div>
+          <div style="font-size: 18px">{{ tipoTxt }} · 9:02 a.m.</div>
+          <div class="k" style="margin-top: 8px">Folio W7K2 · canal WEB · PC Recepción 01 · la foto queda junto a la de referencia para el supervisor.</div>
+          <button type="button" class="btn" onClick="{{ reset }}" style="margin-top: 16px">Siguiente persona</button>
+          <div style="margin-top: 12px"><a href="Main.dc.html" style="font-size: 13px; font-weight: 600; color: #0B6E69">Ver en el panel</a></div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { empId: 'EMP-189', pin: '', photo: false, tipo: 'ent', done: false, err: '', fails: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const press = (v) => () => {
+      if (v === 'C') return this.setState({ pin: '', err: '' });
+      if (v === '←') return this.setState({ pin: s.pin.slice(0, -1) });
+      if (s.pin.length < 4) this.setState({ pin: s.pin + v, err: '' });
+    };
+    const TIPOS = [['ent', 'Entrada'], ['com', 'Salida a comer'], ['reg', 'Regreso de comer'], ['sal', 'Salida']];
+    return {
+      isForm: !s.done, isDone: s.done, empId: s.empId, setId: (e) => this.setState({ empId: e.target.value }),
+      dots: [0, 1, 2, 3].map((i) => ({ style: 'width:22px;height:22px;border-radius:50%;border:2px solid #0B6E69;' + (i < s.pin.length ? 'background:#0B6E69' : 'background:#fff') })),
+      keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '←'].map((k) => ({ label: k, press: press(k) })),
+      err: s.err,
+      camStyle: 'height:200px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:600;' + (s.photo ? 'background:linear-gradient(160deg,#CBD5DF,#8C9BAA);color:#fff;font-size:40px' : 'background:#1B1F24;color:#AEB6C0;font-size:14px'),
+      camTxt: s.photo ? 'CM' : 'Vista de la cámara en vivo',
+      snapLabel: s.photo ? 'Repetir foto' : 'Tomar foto', snap: () => this.setState({ photo: true }),
+      tipos: TIPOS.map(([k, label]) => ({ label, pick: () => this.setState({ tipo: k }), style: s.tipo === k ? 'background:#E7F3F2;border-color:#0B6E69;color:#08524E' : '' })),
+      cant: !(s.pin.length === 4 && s.photo && s.empId.trim()),
+      submit: () => {
+        if (s.pin === '0000') {
+          const f = s.fails + 1;
+          return this.setState({ pin: '', fails: f, err: f >= 5 ? 'PIN bloqueado 15 minutos. Se avisó a RH.' : 'PIN incorrecto. Intento ' + f + ' de 5.' });
+        }
+        this.setState({ done: true });
+      },
+      tipoTxt: TIPOS.find(([k]) => k === s.tipo)[1],
+      reset: () => this.setState({ pin: '', photo: false, done: false, err: '', tipo: 'com' })
+    };
+  }
+}
+</script>
+</body>
+</html>

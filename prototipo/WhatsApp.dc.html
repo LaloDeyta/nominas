@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Checada de campo por WhatsApp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#15191F;background:#fff}
+.btn{font:inherit;font-size:15px;font-weight:600;border-radius:10px;padding:12px 16px;min-height:46px;cursor:pointer;border:1px solid #CDD2D8;background:#fff;color:#15191F;width:100%}
+.btn-p{background:#0B6E69;border-color:#0B6E69;color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.bub{max-width:82%;padding:8px 10px;border-radius:10px;font-size:14px;line-height:1.4;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.k{font-size:12px;color:#5B6470}
+.seg{font:inherit;font-size:13px;font-weight:600;flex:1;padding:8px;min-height:38px;border:0;cursor:pointer;border-radius:8px}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-direction: column; box-sizing: border-box">
+
+  <!-- CHAT -->
+  <sc-if value="{{ isChat }}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1; display: flex; flex-direction: column; background: #EFE7DD; min-height: 100vh">
+      <div style="background: #075E54; color: #fff; padding: 14px 16px; display: flex; gap: 10px; align-items: center">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: #0B6E69; display: flex; align-items: center; justify-content: center; font-weight: 700">RH</div>
+        <div><div style="font-weight: 600">Asistencia · Empresa</div><div style="font-size: 12px; opacity: .8">Cuenta de empresa verificada</div></div>
+      </div>
+      <div style="flex: 1; padding: 14px 12px; display: flex; flex-direction: column; gap: 8px; overflow: auto">
+        <div style="align-self: center; background: #FFF5C4; font-size: 12px; padding: 6px 10px; border-radius: 8px; text-align: center">Hoy · Martes 16 de febrero de 2027</div>
+        <sc-for list="{{ msgs }}" as="m" hint-placeholder-count="3">
+          <div style="{{ m.wrap }}">
+            <div class="bub" style="{{ m.style }}">
+              <div style="white-space: pre-line">{{ m.text }}</div>
+              <sc-if value="{{ m.btn }}" hint-placeholder-val="{{ false }}">
+                <button type="button" onClick="{{ openLink }}" style="font:inherit;font-weight:600;color:#0B6E69;background:#F4FBFA;border:1px solid #CFE7E4;border-radius:8px;width:100%;margin-top:8px;padding:10px;min-height:42px;cursor:pointer">{{ m.btn }}</button>
+              </sc-if>
+              <div style="font-size: 11px; color: #667781; text-align: right; margin-top: 2px">{{ m.t }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="padding: 10px 12px; background: #F0F2F5; display: flex; flex-direction: column; gap: 8px">
+        <sc-if value="{{ canSend }}" hint-placeholder-val="{{ true }}">
+          <div class="k">Escribe una palabra clave para checar (simulado):</div>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="btn btn-p" onClick="{{ sendEntrada }}">Enviar "entrada"</button>
+            <button type="button" class="btn" onClick="{{ sendSalida }}">Enviar "salida"</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+          <button type="button" class="btn" onClick="{{ reset }}">Reiniciar simulación</button>
+        </sc-if>
+        <a href="Main.dc.html" style="font-size: 13px; font-weight: 600; text-align: center; color: #0B6E69">Ver en el panel del supervisor</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- PÁGINA DE CHECADA -->
+  <sc-if value="{{ isPage }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; min-height: 100vh; background: #F5F6F8">
+      <div style="background: #E9ECEF; padding: 10px 14px; font-size: 13px; color: #3A424C; display: flex; gap: 6px; align-items: center">
+        <span aria-hidden="true">🔒</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">personal.empresa.mx/c/7KqX2m</span>
+        <span style="margin-left: auto; font-weight: 600; color: {{ timerColor }}">{{ timer }}</span>
+      </div>
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <div>
+          <div class="k">Luis García · Operaciones</div>
+          <h1 style="margin: 2px 0 0; font-size: 20px">Registrar {{ tipo }}</h1>
+          <div class="k" style="margin-top: 2px">Sitio asignado: Obra Cumbres · radio 150 m</div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #E3E6EA; border-radius: 10px; padding: 10px">
+          <div class="k" style="margin-bottom: 6px">Para la demo, elige dónde está Luis:</div>
+          <div style="display: flex; gap: 6px; background: #EEF0F2; border-radius: 10px; padding: 4px">
+            <button type="button" class="seg" onClick="{{ setIn }}" style="{{ inStyle }}">Dentro de la geocerca</button>
+            <button type="button" class="seg" onClick="{{ setOut }}" style="{{ outStyle }}">A 640 m</button>
+          </div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #E3E6EA; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="font-weight: 600">1. Ubicación en tiempo real</div>
+          <sc-if value="{{ noLoc }}" hint-placeholder-val="{{ true }}">
+            <div class="k">El navegador pedirá permiso. No se acepta una ubicación elegida en el mapa.</div>
+            <button type="button" class="btn" onClick="{{ allowLoc }}">Permitir ubicación</button>
+          </sc-if>
+          <sc-if value="{{ hasLoc }}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 320 130" width="100%" role="img" aria-label="Mapa de la geocerca" style="border-radius: 8px; background: #EAF0E6">
+              <path d="M0 95 L320 70" stroke="#fff" stroke-width="10"/><path d="M110 0 L150 130" stroke="#fff" stroke-width="8"/>
+              <circle cx="130" cy="72" r="42" fill="rgba(11,110,105,.15)" stroke="#0B6E69" stroke-dasharray="4 3"/>
+              <text x="130" y="128" font-size="10" text-anchor="middle" fill="#08524E">Obra Cumbres</text>
+              <circle cx="{{ dotX }}" cy="{{ dotY }}" r="7" fill="{{ dotColor }}" stroke="#fff" stroke-width="2"/>
+            </svg>
+            <div style="font-size: 13px; line-height: 1.6">
+              <div>{{ coords }} · precisión 18 m</div>
+              <div style="font-weight: 600; color: {{ dotColor }}">{{ distTxt }}</div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #E3E6EA; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="font-weight: 600">2. Selfie con cámara en vivo</div>
+          <sc-if value="{{ noSelfie }}" hint-placeholder-val="{{ true }}">
+            <div class="k">Solo cámara frontal. No se permite subir fotos de la galería.</div>
+            <button type="button" class="btn" onClick="{{ takeSelfie }}">Abrir cámara y tomar foto</button>
+          </sc-if>
+          <sc-if value="{{ hasSelfie }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 12px; align-items: center">
+              <div aria-label="Selfie capturada" style="width: 72px; height: 72px; border-radius: 10px; background: linear-gradient(160deg,#CBD5DF,#8C9BAA); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 22px">LG</div>
+              <div style="font-size: 13px; line-height: 1.5">Foto capturada 8:51:07 a.m.<br><span class="k">Se guarda con hash y se liga a la checada.</span></div>
+            </div>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{ isOut }}" hint-placeholder-val="{{ false }}">
+          <label style="font-size: 13px; display: flex; flex-direction: column; gap: 6px">Motivo (opcional, lo verá tu supervisor)
+            <input type="text" value="{{ motivo }}" onChange="{{ setMotivo }}" placeholder="Ej. material en bodega del proveedor" style="font:inherit;font-size:14px;padding:10px;border:1px solid #CDD2D8;border-radius:8px">
+          </label>
+        </sc-if>
+
+        <button type="button" class="btn btn-p" onClick="{{ submit }}" disabled="{{ cantSubmit }}">Enviar checada</button>
+        <div class="k" style="text-align: center">Enlace de un solo uso, vence en 2 minutos.</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- CONFIRMACIÓN -->
+  <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; min-height: 100vh; background: #F5F6F8; padding: 40px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center">
+      <div style="width: 72px; height: 72px; border-radius: 50%; background: {{ resBg }}; color: {{ resFg }}; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700">{{ resIcon }}</div>
+      <h1 style="margin: 0; font-size: 22px">{{ resTitle }}</h1>
+      <div style="font-size: 15px; line-height: 1.5; color: #3A424C; white-space: pre-line">{{ resText }}</div>
+      <div style="background: #fff; border: 1px solid #E3E6EA; border-radius: 10px; padding: 12px 14px; font-size: 13px; text-align: left; width: 100%; box-sizing: border-box; line-height: 1.7">
+        <div><span class="k">Folio</span> · C19D-0216-0851</div>
+        <div><span class="k">Hora del servidor</span> · 8:51:12 a.m.</div>
+        <div><span class="k">Ubicación</span> · {{ coords }}</div>
+        <div><span class="k">Evidencia</span> · GPS + selfie + hash encadenado</div>
+      </div>
+      <button type="button" class="btn btn-p" onClick="{{ backChat }}">Volver a WhatsApp</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 'chat', tipo: '', inside: true, loc: false, selfie: false, motivo: '', sent: false, result: '' };
+  }
+  renderVals() {
+    const s = this.state;
+    const me = (text, t) => ({ text, t, wrap: 'display:flex;justify-content:flex-end', style: 'background:#D9FDD3', btn: '' });
+    const bot = (text, t, btn) => ({ text, t, wrap: 'display:flex;justify-content:flex-start', style: 'background:#fff', btn: btn || '' });
+    const T = s.tipo === 'salida' ? 'SALIDA' : 'ENTRADA';
+    let msgs = [bot('Hola Luis. Para registrar tu asistencia escribe "entrada" o "salida".', '7:30 a.m.')];
+    if (s.tipo) {
+      msgs.push(me(s.tipo, '8:50 a.m.'));
+      msgs.push(bot('Luis, toca el botón para registrar tu ' + T + ' en Obra Cumbres. Vence en 2 minutos.', '8:50 a.m.', s.sent ? '' : 'Registrar ' + s.tipo));
+    }
+    if (s.sent) {
+      msgs.push(s.result === 'ok'
+        ? bot('✅ ' + T + ' registrada 8:51 a.m. en Obra Cumbres. Folio C19D.', '8:51 a.m.')
+        : bot('⏳ Tu ' + T + ' de las 8:51 a.m. quedó PENDIENTE: estabas a 640 m de Obra Cumbres. Tu supervisor Jorge Ramírez la revisará y te avisaremos aquí.', '8:51 a.m.'));
+    }
+    const coords = s.inside ? '25.6531, -100.3612' : '25.6578, -100.3561';
+    return {
+      isChat: s.step === 'chat', isPage: s.step === 'page', isConfirm: s.step === 'confirm',
+      msgs, canSend: !s.tipo, isDone: s.sent,
+      sendEntrada: () => this.setState({ tipo: 'entrada' }),
+      sendSalida: () => this.setState({ tipo: 'salida' }),
+      openLink: () => this.setState({ step: 'page', loc: false, selfie: false }),
+      reset: () => this.setState({ step: 'chat', tipo: '', inside: true, loc: false, selfie: false, motivo: '', sent: false, result: '' }),
+      tipo: s.tipo, timer: s.loc && s.selfie ? '1:12' : (s.loc || s.selfie ? '1:38' : '1:55'),
+      timerColor: '#3A424C',
+      setIn: () => this.setState({ inside: true }), setOut: () => this.setState({ inside: false }),
+      inStyle: s.inside ? 'background:#fff;color:#0B6E69;box-shadow:0 1px 2px rgba(0,0,0,.12)' : 'background:transparent;color:#5B6470',
+      outStyle: !s.inside ? 'background:#fff;color:#B45309;box-shadow:0 1px 2px rgba(0,0,0,.12)' : 'background:transparent;color:#5B6470',
+      noLoc: !s.loc, hasLoc: s.loc, allowLoc: () => this.setState({ loc: true }),
+      dotX: s.inside ? 140 : 262, dotY: s.inside ? 66 : 30, dotColor: s.inside ? '#0B6E69' : '#B45309',
+      coords, distTxt: s.inside ? 'Dentro de la geocerca (a 35 m del centro)' : 'Fuera de la geocerca: a 640 m de Obra Cumbres',
+      noSelfie: !s.selfie, hasSelfie: s.selfie, takeSelfie: () => this.setState({ selfie: true }),
+      isOut: !s.inside && s.loc, motivo: s.motivo, setMotivo: (e) => this.setState({ motivo: e.target.value }),
+      cantSubmit: !(s.loc && s.selfie),
+      submit: () => this.setState({ step: 'confirm', sent: true, result: s.inside ? 'ok' : 'pend' }),
+      resIcon: s.result === 'ok' ? '✓' : '!', resBg: s.result === 'ok' ? '#E3F4EC' : '#FDF0DC', resFg: s.result === 'ok' ? '#11704A' : '#B45309',
+      resTitle: s.result === 'ok' ? T.charAt(0) + T.slice(1).toLowerCase() + ' registrada' : 'Checada enviada a revisión',
+      resText: s.result === 'ok' ? '8:51 a.m. · Obra Cumbres\nTu checada es válida.' : 'Estás a 640 m de Obra Cumbres.\nTu supervisor la autorizará o rechazará desde el panel.' + (s.motivo ? '\nMotivo: ' + s.motivo : ''),
+      backChat: () => this.setState({ step: 'chat' })
+    };
+  }
+}
+</script>
+</body>
+</html>

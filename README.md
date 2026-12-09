@@ -1,0 +1,30 @@
+# Módulo de Gestión de Personal, Asistencia y Nómina
+
+Diseño y prototipo del módulo de personal para unos 50 empleados: checado híbrido (relojes ZKTeco, PC registrada y WhatsApp con GPS y selfie), alta y expediente digital, vacaciones y permisos según la LFT, score de desempeño, reportes, y nómina con IMSS, ISR, caja de ahorro y préstamos. La nómina oficial la calcula y timbra CONTPAQi Nóminas; el módulo le exporta incidencias y movimientos y cuadra el resultado. Está preparado para integrarse después con ERP Zada mediante API REST (OpenAPI) y webhooks.
+
+Estado: diseño en revisión (v0.3). Todavía no hay código de la aplicación.
+
+## Contenido
+
+| Ruta | Qué es |
+| --- | --- |
+| `docs/arquitectura-v0.3.md` | Documento de arquitectura: stack, modelo de base de datos, importación de Excel/CSV, motor de nómina, envío a CONTPAQi, flujos de checado y seguridad, reglas LFT, roadmap y preguntas abiertas |
+| `prototipo/Main.dc.html` | Panel web de RH y supervisores (tablero, checadas, autorizaciones, alta de personal, expediente, score, reportes, nómina) |
+| `prototipo/WhatsApp.dc.html` | Checada de campo por WhatsApp con GPS en tiempo real y selfie |
+| `prototipo/Kiosco.dc.html` | Checado web en PC de sucursal con ID, PIN y foto por webcam |
+| `prototipo/canvas.json` | Acomodo de las pantallas en el lienzo del prototipo |
+
+## Versiones en línea
+
+- Documento (con los diagramas de arquitectura y roadmap, que no se incluyen en el .md): https://claude.ai/artifact/6J6vva6o1jtsaGzmMDeAbA
+- Prototipo interactivo: https://claude.ai/artifact/1Qfs6ip4rvze59xwdE48UG
+
+Los archivos `.dc.html` del prototipo dependen del visor de Claude (`support.js`) y no corren solos en el navegador; se guardan aquí como referencia del diseño. Todos los datos del prototipo son ficticios.
+
+## Stack propuesto
+
+Python 3.12 + Django 5.2 LTS + Django REST Framework, plantillas con HTMX y Alpine.js, PostgreSQL 16, Django-Q2, Leaflet + OpenStreetMap, openpyxl + rapidfuzz para importación, WeasyPrint para PDF, WhatsApp Cloud API de Meta y Docker Compose en el VPS de Hostinger, aislado de Zada.
+
+## Notas
+
+Los cálculos de ejemplo usan valores de 2026 (UMA, salario mínimo, tarifas de ISR y cuotas IMSS); los de 2027 se cargan como parámetros cuando se publiquen. Las reglas legales deben validarse con su asesor laboral y su contador.

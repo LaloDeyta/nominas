@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel de personal y asistencia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#15191F;background:#F5F6F8}
+a{color:#0B6E69}a:hover{color:#08524E}
+.card{background:#fff;border:1px solid #E3E6EA;border-radius:10px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:600;color:#5B6470;padding:8px 10px;border-bottom:1px solid #E3E6EA;font-size:12px;white-space:nowrap}
+.tbl td{padding:9px 10px;border-bottom:1px solid #EEF0F2;vertical-align:top}
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:9px 14px;min-height:40px;cursor:pointer;border:1px solid #CDD2D8;background:#fff;color:#15191F}
+.btn-p{background:#0B6E69;border-color:#0B6E69;color:#fff}
+.rowbtn{font:inherit;text-align:left;width:100%;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.k{font-size:12px;color:#5B6470}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5B6470;font-weight:500}
+.in{font:inherit;font-size:14px;color:#15191F;padding:8px 10px;border:1px solid #CDD2D8;border-radius:8px;min-height:38px;background:#fff;box-sizing:border-box;width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh">
+  <nav aria-label="Secciones" style="flex: 1 1 220px; max-width: 100%; background: #15191F; color: #fff; padding: 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px">
+    <div style="padding: 4px 10px 18px">
+      <div style="font-weight: 700; font-size: 16px">Personal y Asistencia</div>
+      <div style="font-size: 12px; color: #AEB6C0; margin-top: 2px">Prototipo · datos ficticios</div>
+    </div>
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="8">
+      <button type="button" onClick="{{ n.go }}" style="{{ n.style }}">{{ n.label }}</button>
+    </sc-for>
+    <div style="margin-top: auto; padding: 16px 10px 0; font-size: 12px; color: #AEB6C0">RH · Daniela Ortiz</div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div>
+        <div class="k">Martes 16 de febrero de 2027 · 9:20 a.m.</div>
+        <h1 style="margin: 4px 0 0; font-size: 24px">{{ title }}</h1>
+      </div>
+      <div style="display: flex; gap: 16px; flex-wrap: wrap"><a href="Kiosco.dc.html" style="font-size: 13px; font-weight: 600">Simular checado web en PC</a><a href="WhatsApp.dc.html" style="font-size: 13px; font-weight: 600">Simular checada de campo por WhatsApp</a></div>
+    </div>
+
+    <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="background: #E7F3F2; color: #08524E; border-radius: 8px; padding: 10px 14px; font-size: 13px; font-weight: 500">{{ toast }}</div>
+    </sc-if>
+
+    <!-- TABLERO -->
+    <sc-if value="{{ isTablero }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="5">
+          <div class="card" style="padding: 14px 16px">
+            <div class="k">{{ k.label }}</div>
+            <div style="font-size: 28px; font-weight: 700; margin-top: 4px">{{ k.value }}</div>
+            <div class="k" style="margin-top: 2px">{{ k.sub }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px">
+        <div class="card" style="flex: 2 1 480px; min-width: 0; padding: 16px">
+          <div style="font-weight: 600; margin-bottom: 8px">Checadas de hoy</div>
+          <div style="overflow-x: auto">
+          <table class="tbl">
+            <thead><tr><th>Hora</th><th>Empleado</th><th>Canal</th><th>Origen</th><th>Estatus</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ punches }}" as="p" hint-placeholder-count="8">
+                <tr><td>{{ p.hora }}</td><td>{{ p.emp }}</td><td>{{ p.canal }}</td><td>{{ p.origen }}</td><td><span style="{{ p.badge }}">{{ p.estatus }}</span></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+          </div>
+        </div>
+        <div class="card" style="flex: 1 1 280px; min-width: 0; padding: 16px">
+          <div style="font-weight: 600; margin-bottom: 8px">Relojes ZKTeco</div>
+          <sc-for list="{{ clocks }}" as="c" hint-placeholder-count="3">
+            <div style="padding: 10px 0; border-bottom: 1px solid #EEF0F2">
+              <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600; font-size: 14px">{{ c.name }}</span><span style="{{ c.badge }}">{{ c.state }}</span></div>
+              <div class="k" style="margin-top: 3px">{{ c.detail }}</div>
+            </div>
+          </sc-for>
+          <div class="k" style="margin-top: 10px">Los relojes envían cada checada al servidor por ADMS. Una alerta se dispara si un reloj no se conecta en 30 minutos o su hora se desfasa más de 2 minutos.</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- CHECADAS -->
+    <sc-if value="{{ isChecadas }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <span class="k">Canal:</span>
+        <sc-for list="{{ canales }}" as="f" hint-placeholder-count="3">
+          <button type="button" class="btn" onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div class="card" style="flex: 3 1 520px; min-width: 0; padding: 8px 8px 4px; overflow-x: auto">
+          <table class="tbl">
+            <thead><tr><th>Hora</th><th>Empleado</th><th>Tipo</th><th>Canal</th><th>Origen</th><th>Verificación</th><th>Estatus</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ filtered }}" as="p" hint-placeholder-count="8">
+                <tr style="{{ p.rowStyle }}">
+                  <td>{{ p.hora }}</td>
+                  <td><button type="button" class="rowbtn" onClick="{{ p.pick }}" style="font-weight: 600; color: #0B6E69">{{ p.emp }}</button></td>
+                  <td>{{ p.tipo }}</td><td>{{ p.canal }}</td><td>{{ p.origen }}</td><td>{{ p.verif }}</td>
+                  <td><span style="{{ p.badge }}">{{ p.estatus }}</span></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div class="card" style="flex: 2 1 320px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+          <div class="k">Detalle de la checada</div>
+          <div style="font-size: 18px; font-weight: 700">{{ sel.emp }} · {{ sel.tipo }} {{ sel.hora }}</div>
+          <div><span style="{{ sel.badge }}">{{ sel.estatus }}</span></div>
+          <sc-if value="{{ sel.isWa }}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 300 150" role="img" aria-label="Mapa de la geocerca y el punto de checada" style="width: 100%; background: #EEF3F2; border-radius: 8px">
+              <circle cx="120" cy="75" r="45" fill="#0B6E69" fill-opacity="0.12" stroke="#0B6E69" stroke-width="1.5"></circle>
+              <text x="120" y="79" text-anchor="middle" font-size="11" fill="#08524E">{{ sel.sitio }}</text>
+              <circle cx="{{ sel.dotX }}" cy="{{ sel.dotY }}" r="6" fill="{{ sel.dotColor }}" stroke="#fff" stroke-width="2"></circle>
+            </svg>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+              <div><div class="k">Distancia a geocerca</div>{{ sel.dist }}</div>
+              <div><div class="k">Precisión GPS</div>{{ sel.prec }}</div>
+              <div><div class="k">Coordenadas</div><span class="mono">{{ sel.coords }}</span></div>
+              <div><div class="k">Enlace</div>Un solo uso, usado a los 18 s</div>
+            </div>
+            <div style="display: flex; gap: 12px; align-items: center">
+              <div style="width: 72px; height: 72px; border-radius: 8px; background: #DDE3E8; display: flex; align-items: center; justify-content: center">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>
+              </div>
+              <div class="k">Selfie con cámara en vivo, junto a la foto de referencia del expediente para comparar.</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ sel.isZk }}" hint-placeholder-val="{{ true }}">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+              <div><div class="k">Reloj</div>{{ sel.origen }}</div>
+              <div><div class="k">Verificación</div>{{ sel.verif }}</div>
+              <div><div class="k">Hora del reloj</div>{{ sel.horaReloj }}</div>
+              <div><div class="k">Recibida en servidor</div>{{ sel.horaServ }}</div>
+            </div>
+            <div><div class="k" style="margin-bottom: 4px">Registro original recibido (evidencia, no se modifica)</div><div class="mono" style="background: #F5F6F8; border-radius: 6px; padding: 8px 10px; word-break: break-all">{{ sel.raw }}</div></div>
+          </sc-if>
+          <div class="k">Las checadas no se editan: una corrección se registra aparte, con motivo y aprobación.</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- AUTORIZACIONES -->
+    <sc-if value="{{ isAuth }}" hint-placeholder-val="{{ false }}">
+      <div class="k">{{ pendingText }}</div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px">
+        <sc-for list="{{ auths }}" as="a" hint-placeholder-count="4">
+          <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; gap: 8px; align-items: flex-start">
+              <div><div style="font-weight: 700">{{ a.emp }}</div><div class="k">{{ a.kind }}</div></div>
+              <span style="{{ a.badge }}">{{ a.state }}</span>
+            </div>
+            <div style="font-size: 13px">{{ a.detail }}</div>
+            <div style="font-size: 13px"><span class="k">Motivo del empleado: </span>{{ a.motivo }}</div>
+            <div class="k">{{ a.note }}</div>
+            <sc-if value="{{ a.open }}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; gap: 8px; margin-top: 4px">
+                <button type="button" class="btn btn-p" onClick="{{ a.approve }}">Aprobar</button>
+                <button type="button" class="btn" onClick="{{ a.reject }}">Rechazar</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- ALTA DE PERSONAL -->
+    <sc-if value="{{ isAlta }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+        <sc-for list="{{ altaTabs }}" as="t" hint-placeholder-count="2">
+          <button type="button" class="btn" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button>
+        </sc-for>
+        <span class="k" style="margin-left: auto">Siguiente ID disponible: <b class="mono" style="font-size: 13px; color: #15191F">{{ nextId }}</b> · formato configurable (prefijo EMP, 3 dígitos)</span>
+      </div>
+
+      <sc-if value="{{ altaIsForm }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ altaSaved }}" hint-placeholder-val="{{ false }}">
+          <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; border-color: #9CCFC9">
+            <div style="font-size: 18px; font-weight: 700">Alta guardada: {{ altaName }} · <span class="mono" style="font-size: 16px">{{ altaId }}</span></div>
+            <div class="k">El ID se asignó al guardar y quedó el movimiento ALTA en el historial. Pendientes del alta:</div>
+            <sc-for list="{{ onboarding }}" as="o" hint-placeholder-count="5">
+              <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #EEF0F2"><span>{{ o.t }}</span><span style="{{ o.badge }}">{{ o.s }}</span></div>
+            </sc-for>
+            <div><button type="button" class="btn" onClick="{{ newAlta }}">Capturar otra alta</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ altaEditing }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+            <div class="card" style="flex: 1 1 200px; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center">
+              <div style="{{ photoStyle }}">{{ photoTxt }}</div>
+              <button type="button" class="btn" onClick="{{ takePhoto }}" style="width: 100%">Tomar foto con cámara</button>
+              <div class="k">Se usa para identificar al empleado y validar sus selfies de campo.</div>
+            </div>
+            <div style="flex: 4 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+              <div class="card" style="padding: 16px">
+                <div style="font-weight: 600; margin-bottom: 10px">1. Datos generales</div>
+                <div class="grid">
+                  <sc-for list="{{ g1 }}" as="f" hint-placeholder-count="8">
+                    <label class="fld" style="{{ f.style }}">{{ f.label }}<input class="{{ f.cls }}" type="{{ f.type }}" value="{{ f.val }}" onChange="{{ f.set }}"></label>
+                  </sc-for>
+                </div>
+              </div>
+              <div class="card" style="padding: 16px">
+                <div style="font-weight: 600; margin-bottom: 10px">2. Puesto y ubicación</div>
+                <div class="grid">
+                  <sc-for list="{{ g2 }}" as="f" hint-placeholder-count="1">
+                    <label class="fld" style="{{ f.style }}">{{ f.label }}<input class="{{ f.cls }}" type="{{ f.type }}" value="{{ f.val }}" onChange="{{ f.set }}"></label>
+                  </sc-for>
+                  <label class="fld">Puesto<select class="in"><option>Técnica de campo</option><option>Vendedor</option><option>Almacenista</option><option>Auxiliar administrativo</option></select></label>
+                  <label class="fld">Departamento<select class="in"><option>Operaciones</option><option>Ventas</option><option>Almacén</option><option>Administración</option></select></label>
+                  <label class="fld">Sucursal<select class="in"><option>Monterrey Centro</option><option>San Pedro</option><option>Apodaca</option></select></label>
+                  <label class="fld">Modalidad<select class="in"><option>Campo (WhatsApp)</option><option>Sucursal (reloj ZK)</option></select></label>
+                  <label class="fld">Supervisor<select class="in"><option>Jorge Ramírez</option><option>María Fernández</option></select></label>
+                </div>
+              </div>
+              <div class="card" style="padding: 16px">
+                <div style="font-weight: 600; margin-bottom: 10px">3. Perfil salarial</div>
+                <div class="grid">
+                  <sc-for list="{{ g3 }}" as="f" hint-placeholder-count="1">
+                    <label class="fld" style="{{ f.style }}">{{ f.label }}<input class="{{ f.cls }}" type="{{ f.type }}" value="{{ f.val }}" onChange="{{ f.set }}"></label>
+                  </sc-for>
+                  <label class="fld">Tipo<select class="in"><option>Diario</option><option>Mensual</option></select></label>
+                  <label class="fld">Periodicidad de pago<select class="in"><option>Quincenal</option><option>Semanal</option></select></label>
+                  <label class="fld">Caja de ahorro<select class="in"><option>5% del sueldo</option><option>Monto fijo</option><option>No participa</option></select></label>
+                </div>
+                <div class="k" style="margin-top: 8px">{{ sbcTxt }} IMSS e ISR se calculan solos en cada nómina.</div>
+              </div>
+              <div class="card" style="padding: 16px">
+                <div style="font-weight: 600; margin-bottom: 6px">4. Papelería</div>
+                <sc-for list="{{ altaDocs }}" as="d" hint-placeholder-count="6">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #EEF0F2"><span>{{ d.name }}</span><span style="display: flex; gap: 8px; align-items: center"><span style="{{ d.badge }}">{{ d.state }}</span><button type="button" class="btn" onClick="{{ d.up }}" style="min-height: 32px; padding: 4px 10px">Subir</button></span></div>
+                </sc-for>
+                <div class="k" style="margin-top: 8px">Puedes guardar sin toda la papelería: el sistema avisa a RH y al empleado lo que falte.</div>
+              </div>
+              <div style="display: flex; gap: 10px; justify-content: flex-end"><button type="button" class="btn btn-p" onClick="{{ saveAlta }}">Guardar alta y asignar {{ nextId }}</button></div>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ altaIsImport }}" hint-placeholder-val="{{ false }}">
+        <div class="card" style="padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+          <div style="flex: 1 1 320px"><div style="font-weight: 600">Importar desde Excel o CSV</div><div class="k">Acepta .xlsx y .csv. Solo se toman las columnas que corresponden a campos del alta; las demás se descartan. Nada se guarda hasta confirmar.</div></div>
+          <button type="button" class="btn" onClick="{{ tplXls }}">Descargar plantilla</button>
+          <button type="button" class="btn btn-p" onClick="{{ upload }}">Subir archivo (simulado)</button>
+        </div>
+        <sc-if value="{{ impLoaded }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+            <div class="card" style="flex: 2 1 380px; min-width: 0; padding: 16px">
+              <div style="font-weight: 600">1. Mapeo de columnas</div>
+              <div class="k" style="margin-bottom: 8px">catalogo_empleados_contpaqi.xlsx · hoja "Empleados" · 13 columnas, 5 filas</div>
+              <table class="tbl">
+                <thead><tr><th>Columna del archivo</th><th>Campo del sistema</th><th>Cómo se reconoció</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ mapCols }}" as="m" hint-placeholder-count="13">
+                    <tr style="{{ m.rowStyle }}"><td class="mono">{{ m.col }}</td><td>{{ m.field }}</td><td><span style="{{ m.badge }}">{{ m.how }}</span></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+              <div class="k" style="margin-top: 8px">2 columnas ignoradas no se guardan; nombre y apellidos se unen en un solo campo. Puedes cambiar cualquier mapeo antes de continuar.</div>
+            </div>
+            <div class="card" style="flex: 3 1 520px; min-width: 0; padding: 16px; overflow-x: auto">
+              <div style="font-weight: 600">2. Vista previa y validación</div>
+              <div class="k" style="margin-bottom: 8px">{{ impSummary }}</div>
+              <table class="tbl">
+                <thead><tr><th>Fila</th><th>ID a asignar</th><th>Nombre</th><th>Ingreso</th><th>Puesto</th><th>Sucursal</th><th>Salario</th><th>Estado</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ impRows }}" as="r" hint-placeholder-count="5">
+                    <tr><td>{{ r.n }}</td><td class="mono">{{ r.id }}</td><td>{{ r.name }}</td><td>{{ r.ing }}</td><td>{{ r.puesto }}</td><td>{{ r.suc }}</td><td>{{ r.sal }}</td><td><span style="{{ r.badge }}">{{ r.est }}</span><div class="k" style="margin-top: 4px; max-width: 220px">{{ r.msg }}</div></td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+              <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; flex-wrap: wrap">
+                <button type="button" class="btn" onClick="{{ errXls }}">Descargar errores</button>
+                <button type="button" class="btn btn-p" onClick="{{ confirmImp }}" disabled="{{ impDone }}">{{ impBtn }}</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </sc-if>
+    </sc-if>
+
+    <!-- EXPEDIENTE -->
+    <sc-if value="{{ isExp }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div class="card" style="flex: 1 1 240px; min-width: 0; padding: 8px">
+          <sc-for list="{{ emps }}" as="e" hint-placeholder-count="8">
+            <button type="button" class="rowbtn" onClick="{{ e.pick }}" style="{{ e.style }}"><div style="display: flex; justify-content: space-between; gap: 6px"><span style="font-weight: 600; font-size: 14px">{{ e.name }}</span><span style="{{ e.docBadge }}">{{ e.docTxt }}</span></div><div class="k">{{ e.code }} · {{ e.lugar }}</div></button>
+          </sc-for>
+        </div>
+        <div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div class="card" style="padding: 16px; display: flex; gap: 16px; flex-wrap: wrap">
+            <div style="width: 84px; height: 84px; border-radius: 12px; background: linear-gradient(160deg,#CBD5DF,#8C9BAA); color: #fff; font-weight: 700; font-size: 26px; display: flex; align-items: center; justify-content: center; flex: none">{{ emp.ini }}</div>
+            <div style="flex: 1 1 300px; min-width: 0">
+              <div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap">
+                <div><div style="font-size: 20px; font-weight: 700">{{ emp.name }}</div><div class="k"><span class="mono" style="color: #15191F; font-weight: 600">{{ emp.code }}</span> · núm. en reloj {{ emp.num }} · {{ emp.puesto }} · {{ emp.depto }}</div></div>
+                <button type="button" class="btn" onClick="{{ baja }}">Iniciar baja</button>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; font-size: 13px">
+                <div><div class="k">Modalidad</div>{{ emp.modalidad }}</div>
+                <div><div class="k">Sucursal o sitio</div>{{ emp.lugar }}</div>
+                <div><div class="k">Fecha de ingreso</div>{{ emp.ingreso }}</div>
+                <div><div class="k">Horario</div>{{ emp.horario }}</div>
+                <div><div class="k">Score actual</div>{{ emp.score }}</div>
+                <div><div class="k">Vacaciones disponibles</div>{{ emp.vacDisp }} de {{ emp.vacDias }} días</div>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+            <div class="card" style="flex: 1 1 300px; min-width: 0; padding: 16px">
+              <div style="font-weight: 600; margin-bottom: 6px">Papelería</div>
+              <sc-for list="{{ emp.docs }}" as="d" hint-placeholder-count="6">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #EEF0F2; font-size: 13px"><span>{{ d.name }}<br><span class="k">{{ d.meta }}</span></span><span style="display: flex; gap: 8px; align-items: center"><span style="{{ d.badge }}">{{ d.state }}</span><button type="button" class="btn" onClick="{{ d.act }}" style="min-height: 32px; padding: 4px 10px">{{ d.btn }}</button></span></div>
+              </sc-for>
+              <div style="{{ emp.alertStyle }}">{{ emp.docAlert }}</div>
+            </div>
+            <div class="card" style="flex: 1 1 300px; min-width: 0; padding: 16px">
+              <div style="font-weight: 600; margin-bottom: 8px">Perfil de nómina</div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 13px">
+                <div><div class="k">Salario diario</div>{{ emp.sdTxt }}</div>
+                <div><div class="k">Salario base de cotización</div>{{ emp.sbcTxt }}</div>
+                <div><div class="k">Periodicidad</div>Quincenal</div>
+                <div><div class="k">Caja de ahorro</div>{{ emp.cajaTxt }}</div>
+              </div>
+              <div style="font-weight: 600; margin: 14px 0 6px">Préstamos</div>
+              <div style="font-size: 13px">{{ emp.loanTxt }}</div>
+              <div style="font-weight: 600; margin: 14px 0 6px">Historial de movimientos</div>
+              <sc-for list="{{ emp.hist }}" as="h" hint-placeholder-count="5">
+                <div style="display: flex; gap: 10px; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #EEF0F2"><span class="k" style="min-width: 84px">{{ h.fecha }}</span><span style="{{ h.badge }}">{{ h.tipo }}</span><span>{{ h.txt }}</span></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- SCORE -->
+    <sc-if value="{{ isScore }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <div class="card" style="padding: 8px; overflow-x: auto">
+            <table class="tbl">
+              <thead><tr><th>#</th><th>Empleado</th><th>Departamento</th><th>Score actual</th><th style="width: 40%">Escala 0 a 100</th></tr></thead>
+              <tbody>
+                <sc-for list="{{ ranking }}" as="r" hint-placeholder-count="8">
+                  <tr style="{{ r.rowStyle }}"><td>{{ r.pos }}</td><td><button type="button" class="rowbtn" onClick="{{ r.pick }}" style="font-weight: 600; color: #0B6E69">{{ r.name }}</button></td><td>{{ r.depto }}</td><td style="font-weight: 700">{{ r.score }}</td><td><div style="background: #EEF0F2; border-radius: 4px; height: 10px"><div style="{{ r.bar }}"></div></div></td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div class="card" style="padding: 16px">
+            <div style="font-weight: 600; margin-bottom: 6px">Promedio por departamento</div>
+            <sc-for list="{{ deptos }}" as="d" hint-placeholder-count="4">
+              <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px solid #EEF0F2"><span>{{ d.name }}</span><span><span style="font-weight: 700">{{ d.avg }}</span> <span class="k">({{ d.n }})</span></span></div>
+            </sc-for>
+          </div>
+        </div>
+        <div class="card" style="flex: 2 1 320px; min-width: 0; padding: 16px">
+          <div class="k">Desglose del score</div>
+          <div style="font-size: 18px; font-weight: 700; margin: 2px 0 10px">{{ scoreEmp.name }} · {{ scoreEmp.score }}</div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #EEF0F2"><span>Puntos iniciales al alta</span><span>70.0</span></div>
+          <sc-for list="{{ scoreEmp.events }}" as="ev" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #EEF0F2"><span>{{ ev.label }}</span><span style="{{ ev.style }}">{{ ev.pts }}</span></div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; padding: 8px 0"><span>Score actual</span><span>{{ scoreEmp.score }}</span></div>
+          <div class="k">Los eventos pierden peso con el tiempo (vida media por regla). Vacaciones, incapacidades y permisos autorizados no restan puntos.</div>
+        </div>
+      </div>
+    </sc-if>
+
+    <!-- REPORTES -->
+    <sc-if value="{{ isRep }}" hint-placeholder-val="{{ false }}">
+      <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><span class="k" style="min-width: 70px">Reporte:</span>
+          <sc-for list="{{ repTypes }}" as="t" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; align-items: center">
+          <span class="k" style="min-width: 70px">Filtros:</span>
+          <label>Periodo <select style="font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #CDD2D8"><option>1 al 15 de febrero de 2027</option><option>16 al 31 de enero de 2027</option></select></label>
+          <label>Sucursal <select style="font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #CDD2D8"><option>Todas</option><option>Monterrey Centro</option><option>San Pedro</option><option>Apodaca</option><option>Campo</option></select></label>
+          <label>Empleado <select style="font: inherit; padding: 6px; border-radius: 6px; border: 1px solid #CDD2D8"><option>Ana López</option></select></label>
+        </div>
+        <sc-if value="{{ repIsAsis }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; align-items: center"><span class="k" style="min-width: 70px">Columnas:</span>
+            <sc-for list="{{ cols }}" as="c" hint-placeholder-count="7"><label style="display: flex; gap: 6px; align-items: center"><input type="checkbox" checked="{{ c.on }}" onChange="{{ c.toggle }}">{{ c.label }}</label></sc-for>
+          </div>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <button type="button" class="btn btn-p" onClick="{{ exportPdf }}">Imprimir / PDF</button>
+          <button type="button" class="btn" onClick="{{ exportXls }}">Excel</button>
+          <button type="button" class="btn" onClick="{{ exportCsv }}">CSV</button>
+          <button type="button" class="btn" onClick="{{ saveTpl }}">Guardar como plantilla</button>
+        </div>
+      </div>
+      <sc-if value="{{ repIsAsis }}" hint-placeholder-val="{{ true }}">
+        <div class="card" style="padding: 8px; overflow-x: auto">
+          <table class="tbl">
+            <thead><tr><sc-for list="{{ activeCols }}" as="c" hint-placeholder-count="7"><th>{{ c.label }}</th></sc-for></tr></thead>
+            <tbody>
+              <sc-for list="{{ asisRows }}" as="row" hint-placeholder-count="6"><tr><sc-for list="{{ row.cells }}" as="cell" hint-placeholder-count="7"><td>{{ cell.v }}</td></sc-for></tr></sc-for>
+            </tbody>
+          </table>
+        </div>
+      </sc-if>
+      <sc-if value="{{ repIsTarjeta }}" hint-placeholder-val="{{ false }}">
+        <div style="background: #fff; border: 1px solid #CDD2D8; max-width: 780px; padding: 28px 32px; box-sizing: border-box">
+          <div style="display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap"><div><div style="font-weight: 700; font-size: 16px">Tarjeta de asistencia quincenal</div><div class="k">1 al 15 de febrero de 2027</div></div><div style="font-size: 13px; text-align: right">Ana López · EMP-023<br>Auxiliar administrativo · Monterrey Centro</div></div>
+          <table class="tbl" style="margin-top: 14px">
+            <thead><tr><th>Día</th><th>Entrada</th><th>Salida comida</th><th>Regreso</th><th>Salida</th><th>Incidencia</th></tr></thead>
+            <tbody><sc-for list="{{ tarjeta }}" as="t" hint-placeholder-count="10"><tr><td>{{ t.dia }}</td><td>{{ t.e }}</td><td>{{ t.sc }}</td><td>{{ t.rc }}</td><td>{{ t.s }}</td><td>{{ t.inc }}</td></tr></sc-for></tbody>
+          </table>
+          <div style="font-size: 13px; margin-top: 12px">Totales: 12 días trabajados · 1 falta injustificada · 1 retardo · 3 h extra dobles</div>
+          <div style="display: flex; gap: 48px; margin-top: 48px; flex-wrap: wrap; font-size: 12px; color: #5B6470">
+            <div style="flex: 1 1 200px; border-top: 1px solid #15191F; padding-top: 6px">Firma del trabajador: estoy de acuerdo con los registros</div>
+            <div style="flex: 1 1 200px; border-top: 1px solid #15191F; padding-top: 6px">Firma del supervisor</div>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ repIsUbic }}" hint-placeholder-val="{{ false }}">
+        <div class="card" style="padding: 8px; overflow-x: auto">
+          <table class="tbl">
+            <thead><tr><th>Fecha y hora</th><th>Empleado</th><th>Sitio</th><th>Latitud</th><th>Longitud</th><th>Precisión</th><th>Distancia</th><th>Estatus</th></tr></thead>
+            <tbody><sc-for list="{{ ubic }}" as="u" hint-placeholder-count="4"><tr><td>{{ u.f }}</td><td>{{ u.emp }}</td><td>{{ u.sitio }}</td><td class="mono">{{ u.lat }}</td><td class="mono">{{ u.lng }}</td><td>{{ u.prec }}</td><td>{{ u.dist }}</td><td><span style="{{ u.badge }}">{{ u.est }}</span></td></tr></sc-for></tbody>
+          </table>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <!-- NOMINA -->
+    <sc-if value="{{ isPre }}" hint-placeholder-val="{{ false }}">
+      <div class="k">Quincena del 1 al 15 de febrero de 2027 · cálculo de revisión con valores de 2026 de ejemplo (UMA $117.31, ISR e IMSS 2026). La nómina oficial la calcula y timbra CONTPAQi Nóminas. Haz clic en un empleado para ver su recibo.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+        <div class="card" style="flex: 3 1 600px; min-width: 0; padding: 8px; overflow-x: auto">
+          <table class="tbl">
+            <thead><tr><th>Empleado</th><th style="text-align: right">Percepciones</th><th style="text-align: right">ISR</th><th style="text-align: right">IMSS</th><th style="text-align: right">Caja de ahorro</th><th style="text-align: right">Préstamos</th><th style="text-align: right">Neto</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ pre }}" as="r" hint-placeholder-count="8">
+                <tr style="{{ r.rowStyle }}"><td><button type="button" class="rowbtn" onClick="{{ r.pick }}" style="font-weight: 600; color: #0B6E69">{{ r.name }}</button></td><td style="text-align: right">{{ r.total }}</td><td style="text-align: right">{{ r.isrT }}</td><td style="text-align: right">{{ r.imssT }}</td><td style="text-align: right">{{ r.cajaT }}</td><td style="text-align: right">{{ r.loanT }}</td><td style="text-align: right; font-weight: 600">{{ r.netoT }}</td></tr>
+              </sc-for>
+              <tr><td style="font-weight: 700">Total ({{ preCount }})</td><td style="text-align: right; font-weight: 700">{{ preTotal }}</td><td style="text-align: right; font-weight: 700">{{ isrTotal }}</td><td style="text-align: right; font-weight: 700">{{ imssTotal }}</td><td style="text-align: right; font-weight: 700">{{ cajaTotal }}</td><td style="text-align: right; font-weight: 700">{{ loanTotal }}</td><td style="text-align: right; font-weight: 700">{{ netoTotal }}</td></tr>
+            </tbody>
+          </table>
+          <div class="k" style="padding: 10px">Costo patronal de la quincena (IMSS patronal + INFONAVIT 5%): <b style="color: #15191F">{{ patTotal }}</b>. El impuesto sobre nómina del estado se agrega según el registro patronal.</div>
+        </div>
+        <div class="card" style="flex: 2 1 320px; min-width: 0; padding: 16px">
+          <div style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #EEF0F2; border-radius: 8px; padding: 8px 10px"><span style="font-weight: 700">Recibo de prenómina</span><span class="k">formato de CONTPAQi · sin timbrar</span></div>
+          <div style="font-size: 16px; font-weight: 700; margin: 10px 0 2px">{{ preSel.cod }} - {{ preSel.nameUp }}</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; font-size: 12px; margin-bottom: 10px">
+            <div><span class="k">Periodo</span> 3 04 Quincenal</div><div><span class="k">Del</span> 01/Feb/2027 al 15/Feb/2027</div>
+            <div><span class="k">Días de pago</span> {{ preSel.diasPago }}</div><div><span class="k">SBC</span> {{ preSel.sbcT }}</div>
+            <div><span class="k">Puesto</span> {{ preSel.puestoUp }}</div><div><span class="k">Depto</span> {{ preSel.deptoUp }}</div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px">
+            <div style="flex: 1 1 260px; min-width: 0">
+              <div style="background: #E3E6EA; font-weight: 600; font-size: 13px; text-align: center; padding: 4px">Percepciones</div>
+              <div style="display: grid; grid-template-columns: 52px 36px 1fr auto; gap: 4px 6px; font-size: 12px; padding: 6px 2px; color: #5B6470; font-weight: 600"><span>Agrup SAT</span><span>No.</span><span>Concepto</span><span>Total</span></div>
+              <sc-for list="{{ preSel.pLines }}" as="l" hint-placeholder-count="4">
+                <div style="display: grid; grid-template-columns: 52px 36px 1fr auto; gap: 4px 6px; font-size: 12px; padding: 4px 2px; border-bottom: 1px solid #EEF0F2"><span class="mono">{{ l.sat }}</span><span class="mono">{{ l.no }}</span><span>{{ l.c }}<br><span class="k" style="font-size: 11px">{{ l.d }}</span></span><span style="white-space: nowrap">{{ l.v }}</span></div>
+              </sc-for>
+            </div>
+            <div style="flex: 1 1 260px; min-width: 0">
+              <div style="background: #E3E6EA; font-weight: 600; font-size: 13px; text-align: center; padding: 4px">Deducciones</div>
+              <div style="display: grid; grid-template-columns: 52px 36px 1fr auto; gap: 4px 6px; font-size: 12px; padding: 6px 2px; color: #5B6470; font-weight: 600"><span>Agrup SAT</span><span>No.</span><span>Concepto</span><span>Total</span></div>
+              <sc-for list="{{ preSel.dLines }}" as="l" hint-placeholder-count="4">
+                <div style="display: grid; grid-template-columns: 52px 36px 1fr auto; gap: 4px 6px; font-size: 12px; padding: 4px 2px; border-bottom: 1px solid #EEF0F2"><span class="mono">{{ l.sat }}</span><span class="mono">{{ l.no }}</span><span>{{ l.c }}<br><span class="k" style="font-size: 11px">{{ l.d }}</span></span><span style="white-space: nowrap">{{ l.v }}</span></div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: 13px; margin: 12px 0 6px; justify-items: end">
+            <span>Total percep. más otros pagos</span><span style="font-weight: 600">{{ preSel.total }}</span>
+            <span>Descuentos</span><span>{{ preSel.descT }}</span>
+            <span>Retenciones</span><span>{{ preSel.retT }}</span>
+            <span style="font-size: 15px; font-weight: 700; color: #0B6E69">Neto del recibo</span><span style="font-size: 15px; font-weight: 700; color: #0B6E69">{{ preSel.netoT }}</span>
+          </div>
+          <div class="k" style="margin-bottom: 10px">Los números No. marcados con — se toman del catálogo de conceptos de su CONTPAQi. Costo patronal de {{ preSel.first }}: {{ preSel.patT }} (cesantía patronal {{ preSel.cvPct }}).</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="btn" onClick="{{ printRec }}">Imprimir recibo</button><button type="button" class="btn btn-p" onClick="{{ sendZada }}">Autorizar nómina</button></div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+        <button type="button" class="btn btn-p" onClick="{{ openCtp }}">Exportar a CONTPAQi Nóminas</button>
+        <span class="k">Quincena 3 de 2027 · se genera un Excel de días y horas y otro de percepciones y deducciones.</span>
+      </div>
+      <sc-if value="{{ ctpOpen }}" hint-placeholder-val="{{ false }}">
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="font-weight: 600">Exportación a CONTPAQi Nóminas · tipo de periodo quincenal · ejercicio 2027 · periodo 3</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px">
+            <div style="flex: 1 1 380px; min-width: 0; overflow-x: auto">
+              <div class="k" style="margin-bottom: 4px">Días y horas (por valor)</div>
+              <table class="tbl">
+                <thead><tr><th>Código</th><th>Empleado</th><th>Faltas</th><th>HE dobles</th><th>HE triples</th><th>Domingos</th></tr></thead>
+                <tbody><sc-for list="{{ ctpDyh }}" as="r" hint-placeholder-count="8"><tr><td class="mono">{{ r.cod }}</td><td>{{ r.name }}</td><td>{{ r.f }}</td><td>{{ r.hd }}</td><td>{{ r.ht }}</td><td>{{ r.d }}</td></tr></sc-for></tbody>
+              </table>
+            </div>
+            <div style="flex: 1 1 380px; min-width: 0; overflow-x: auto">
+              <div class="k" style="margin-bottom: 4px">Percepciones y deducciones (por importe)</div>
+              <table class="tbl">
+                <thead><tr><th>Código</th><th>Empleado</th><th>Prima dominical</th><th>Caja de ahorro</th><th>Préstamo</th></tr></thead>
+                <tbody><sc-for list="{{ ctpPdo }}" as="r" hint-placeholder-count="8"><tr><td class="mono">{{ r.cod }}</td><td>{{ r.name }}</td><td>{{ r.pd }}</td><td>{{ r.caja }}</td><td>{{ r.loan }}</td></tr></sc-for></tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap">
+            <button type="button" class="btn" onClick="{{ dlDyh }}">Descargar días y horas (.xlsx)</button>
+            <button type="button" class="btn" onClick="{{ dlPdo }}">Descargar percepciones y deducciones (.xlsx)</button>
+            <button type="button" class="btn btn-p" onClick="{{ doCuadre }}">Subir reporte de CONTPAQi para cuadrar</button>
+          </div>
+          <sc-if value="{{ cuadreOk }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="background: #E6F4EA; color: #1E6B34; border-radius: 8px; padding: 10px 14px; font-size: 13px">8 de 8 empleados cuadran contra CONTPAQi (diferencia máxima $0.38 en ISR por redondeo, dentro de la tolerancia de $1.00). Se cerraron los saldos de 3 préstamos y la caja de ahorro del periodo.</div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const B = {
+  ok: 'background:#E6F4EA;color:#1E6B34;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap',
+  warn: 'background:#FFF1DB;color:#8A4B00;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap',
+  late: 'background:#FDE8E1;color:#9A3412;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap',
+  bad: 'background:#F6E3E3;color:#8B1E1E;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap',
+  gray: 'background:#EEF0F2;color:#3D4550;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;white-space:nowrap'
+};
+const EMPS = [
+  { id: 'e1', num: '1023', name: 'Ana López', puesto: 'Auxiliar administrativo', depto: 'Administración', lugar: 'Monterrey Centro', modalidad: 'Sucursal (reloj ZK)', ingreso: '1 mar 2023', anios: 3, sd: 450, score: 82.6, docs: 'VVVVVX', vacTom: 4,
+    ev: [['14 semanas sin retardos ni faltas', 11.1], ['Retardo (10 de abril)', -0.5], ['Falta injustificada (22 de abril)', -4.4], ['Reconocimiento del supervisor', 4.6], ['Expediente completo', 1.8]] },
+  { id: 'e2', num: '2041', name: 'Luis García', puesto: 'Técnico de campo', depto: 'Operaciones', lugar: 'Obra Cumbres', modalidad: 'Campo (WhatsApp)', ingreso: '16 ago 2021', anios: 5, sd: 520, score: 76.4, docs: 'VVVVVV', vacTom: 10,
+    ev: [['Semanas sin retardos ni faltas', 8.2], ['2 retardos', -1.8]] },
+  { id: 'e3', num: '1007', name: 'María Fernández', puesto: 'Supervisora de sucursal', depto: 'Ventas', lugar: 'San Pedro', modalidad: 'Sucursal (reloj ZK)', ingreso: '7 ene 2019', anios: 8, sd: 680, score: 91.2, docs: 'VVVVVV', vacTom: 6,
+    ev: [['Semanas sin retardos ni faltas', 14.0], ['Capacitación concluida', 2.7], ['Reconocimiento', 4.5]] },
+  { id: 'e4', num: '1110', name: 'Jorge Ramírez', puesto: 'Almacenista', depto: 'Almacén', lugar: 'Apodaca', modalidad: 'Sucursal (reloj ZK)', ingreso: '20 may 2024', anios: 2, sd: 410, score: 64.8, docs: 'VVVFVX', vacTom: 0,
+    ev: [['Semanas sin retardos ni faltas', 3.2], ['Falta injustificada', -4.4], ['3 retardos', -1.9], ['Documento vencido más de 15 días', -2.1]] },
+  { id: 'e5', num: '2056', name: 'Sofía Treviño', puesto: 'Técnica de campo', depto: 'Operaciones', lugar: 'Escobedo Industrial', modalidad: 'Campo (WhatsApp)', ingreso: '3 oct 2022', anios: 4, sd: 520, score: 88.0, docs: 'VVVVVV', vacTom: 8,
+    ev: [['Semanas sin retardos ni faltas', 12.4], ['Reconocimiento', 4.7], ['Retardo', -0.6], ['Expediente completo', 1.5]] },
+  { id: 'e6', num: '1189', name: 'Carlos Méndez', puesto: 'Vendedor', depto: 'Ventas', lugar: 'Monterrey Centro', modalidad: 'Sucursal (reloj ZK)', ingreso: '10 feb 2025', anios: 2, sd: 480, score: 72.0, docs: 'VVFVVV', vacTom: 0,
+    ev: [['Semanas sin retardos ni faltas', 6.3], ['4 retardos', -2.6], ['Documento obligatorio faltante', -1.7]] },
+  { id: 'e7', num: '1015', name: 'Daniela Ortiz', puesto: 'Auxiliar de nóminas', depto: 'Administración', lugar: 'Monterrey Centro', modalidad: 'Sucursal (reloj ZK)', ingreso: '1 jun 2020', anios: 6, sd: 500, score: 94.4, docs: 'VVVVVV', vacTom: 12,
+    ev: [['Semanas sin retardos ni faltas', 15.0], ['Reconocimiento', 4.6], ['Capacitación concluida', 3.0], ['Expediente completo', 1.8]] },
+  { id: 'e8', num: '2063', name: 'Raúl Cantú', puesto: 'Chofer repartidor', depto: 'Operaciones', lugar: 'Ruta Norte', modalidad: 'Campo (WhatsApp)', ingreso: '13 nov 2023', anios: 3, sd: 460, score: 79.9, docs: 'VXVVVV', vacTom: 6,
+    ev: [['Semanas sin retardos ni faltas', 10.2], ['3 retardos', -1.9], ['Expediente completo', 1.6]] }
+];
+const VAC = [0, 12, 14, 16, 18, 20, 22, 22, 22, 22, 22];
+const PUNCHES = [
+  { id: 'p5', hora: '9:14', emp: 'Jorge Ramírez', tipo: 'Entrada', canal: 'Reloj ZK', origen: 'Apodaca', verif: 'Huella', estatus: 'Retardo 14 min', b: 'late', sn: 'CKPF221360031', pin: '1110', s: '09:14:03', r: '09:14:05' },
+  { id: 'p6', hora: '9:02', emp: 'Carlos Méndez', tipo: 'Entrada', canal: 'Reloj ZK', origen: 'Monterrey Centro', verif: 'Contraseña', estatus: 'Revisar: sin huella', b: 'warn', sn: 'CKPF221360012', pin: '1189', s: '09:02:41', r: '09:02:44' },
+  { id: 'p4', hora: '8:58', emp: 'Sofía Treviño', tipo: 'Entrada', canal: 'WhatsApp', origen: 'Escobedo Industrial', verif: 'GPS + selfie', estatus: 'Válida', b: 'ok', dist: '35 m (dentro)', prec: '9 m', coords: '25.7905, -100.2981', inside: true },
+  { id: 'p7', hora: '8:55', emp: 'María Fernández', tipo: 'Entrada', canal: 'Reloj ZK', origen: 'San Pedro', verif: 'Huella', estatus: 'Válida', b: 'ok', sn: 'CKPF221360027', pin: '1007', s: '08:55:12', r: '08:55:13' },
+  { id: 'p2', hora: '8:52', emp: 'Ana López', tipo: 'Entrada', canal: 'Reloj ZK', origen: 'Monterrey Centro', verif: 'Huella', estatus: 'Válida', b: 'ok', sn: 'CKPF221360012', pin: '1023', s: '08:52:07', r: '08:52:09' },
+  { id: 'p1', hora: '8:51', emp: 'Luis García', tipo: 'Entrada', canal: 'WhatsApp', origen: 'Obra Cumbres', verif: 'GPS + selfie', estatus: 'Pendiente: fuera de geocerca', b: 'warn', dist: '640 m (fuera, radio 200 m)', prec: '18 m', coords: '25.7342, -100.3891', inside: false },
+  { id: 'p3', hora: '8:47', emp: 'Daniela Ortiz', tipo: 'Entrada', canal: 'Reloj ZK', origen: 'Monterrey Centro', verif: 'Huella', estatus: 'Válida', b: 'ok', sn: 'CKPF221360012', pin: '1015', s: '08:47:30', r: '08:47:31' },
+  { id: 'p8', hora: '8:40', emp: 'Raúl Cantú', tipo: 'Entrada', canal: 'WhatsApp', origen: 'Ruta Norte · Bodega', verif: 'GPS + selfie', estatus: 'Válida', b: 'ok', dist: '22 m (dentro)', prec: '12 m', coords: '25.7820, -100.3177', inside: true }
+];
+const AUTHS = [
+  { id: 'a1', emp: 'Luis García', kind: 'Entrada fuera de geocerca · hoy 8:51', detail: 'A 640 m de Obra Cumbres (radio 200 m). Precisión GPS 18 m. Selfie con cámara en vivo.', motivo: 'Me mandaron primero a la bodega del cliente.', note: 'Últimas 5 checadas dentro de la geocerca.' },
+  { id: 'a2', emp: 'Carlos Méndez', kind: 'Checada sin huella · hoy 9:02', detail: 'Reloj de Monterrey Centro, verificación por contraseña.', motivo: 'Tengo el dedo lastimado.', note: 'Tercera checada con contraseña este mes.' },
+  { id: 'a3', emp: 'Sofía Treviño', kind: 'Horas extra · ayer', detail: 'Solicitó 2.0 h. Sus checadas respaldan 1 h 50 min.', motivo: 'Cierre de instalación con el cliente.', note: 'Si se aprueba se pagan 1.83 h (la menor de las dos), dobles.' },
+  { id: 'a4', emp: 'Jorge Ramírez', kind: 'Horas extra · ayer', detail: 'Solicitó 1.5 h. Sus checadas respaldan 1 h 35 min.', motivo: 'Inventario mensual.', note: 'Si se aprueba se pagan 1.5 h dobles.' }
+];
+const PRE = [
+  ['e1', 1, 3, 0, 2], ['e2', 0, 6, 0, 0], ['e3', 0, 0, 0, 0], ['e4', 1, 1.5, 0, 0],
+  ['e5', 0, 9, 2, 0], ['e6', 0, 0, 0, 2], ['e7', 0, 2, 0, 0], ['e8', 0, 4, 0, 1]
+];
+const COLS = [['fecha', 'Fecha'], ['emp', 'Empleado'], ['suc', 'Sucursal'], ['ent', 'Entrada'], ['sal', 'Salida'], ['horas', 'Horas'], ['ret', 'Retardo'], ['canal', 'Canal']];
+const ASIS = [
+  { fecha: 'Lun 1 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '8:49', sal: '18:02', horas: '8.2', ret: '—', canal: 'Reloj ZK' },
+  { fecha: 'Mar 2 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '8:57', sal: '18:00', horas: '8.0', ret: '—', canal: 'Reloj ZK' },
+  { fecha: 'Mié 3 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '9:16', sal: '18:05', horas: '7.8', ret: '16 min', canal: 'Reloj ZK' },
+  { fecha: 'Jue 4 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '—', sal: '—', horas: '0', ret: 'Falta', canal: '—' },
+  { fecha: 'Vie 5 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '8:51', sal: '21:04', horas: '11.2', ret: '—', canal: 'Reloj ZK' },
+  { fecha: 'Dom 7 feb', emp: 'Ana López', suc: 'Monterrey Centro', ent: '8:55', sal: '15:01', horas: '5.1', ret: '—', canal: 'Reloj ZK' }
+];
+const TARJ = [
+  ['Lun 1', '8:49', '14:00', '15:01', '18:02', ''], ['Mar 2', '8:57', '14:02', '15:00', '18:00', ''], ['Mié 3', '9:16', '14:00', '14:58', '18:05', 'Retardo 16 min'],
+  ['Jue 4', '—', '—', '—', '—', 'Falta injustificada'], ['Vie 5', '8:51', '14:01', '15:00', '21:04', '3 h extra dobles'], ['Dom 7', '8:55', '—', '—', '15:01', 'Domingo laborado'],
+  ['Mar 9', '8:50', '14:00', '15:00', '18:01', ''], ['Mié 10', '8:52', '14:03', '15:02', '18:00', ''], ['Jue 11', '8:48', '14:00', '15:00', '18:03', ''],
+  ['Vie 12', '8:53', '14:01', '15:01', '18:00', ''], ['Dom 14', '8:56', '—', '—', '15:00', 'Domingo laborado'], ['Lun 15', '8:50', '14:00', '15:00', '18:02', '']
+];
+const UBIC = [
+  { f: '16 feb 8:58', emp: 'Sofía Treviño', sitio: 'Escobedo Industrial', lat: '25.7905', lng: '-100.2981', prec: '9 m', dist: '35 m', est: 'Válida', b: 'ok' },
+  { f: '16 feb 8:51', emp: 'Luis García', sitio: 'Obra Cumbres', lat: '25.7342', lng: '-100.3891', prec: '18 m', dist: '640 m', est: 'Pendiente', b: 'warn' },
+  { f: '16 feb 8:40', emp: 'Raúl Cantú', sitio: 'Ruta Norte · Bodega', lat: '25.7820', lng: '-100.3177', prec: '12 m', dist: '22 m', est: 'Válida', b: 'ok' },
+  { f: '15 feb 18:07', emp: 'Luis García', sitio: 'Obra Cumbres', lat: '25.7489', lng: '-100.3950', prec: '15 m', dist: '48 m', est: 'Válida', b: 'ok' }
+];
+const NAV = [['tablero', 'Tablero'], ['checadas', 'Checadas'], ['auth', 'Autorizaciones'], ['alta', 'Alta de personal'], ['exp', 'Expediente'], ['score', 'Score'], ['rep', 'Reportes'], ['pre', 'Nómina']];
+const UMA = 117.31;
+const ISRQ = [[0.01, 0, 0.0192], [416.71, 7.95, 0.064], [3537.16, 207.75, 0.1088], [6216.16, 499.20, 0.16], [7225.96, 660.75, 0.1792], [8651.41, 916.20, 0.2136], [17448.76, 2795.25, 0.2352], [27501.61, 5159.70, 0.30], [52505.26, 12660.75, 0.32], [70006.96, 18261.30, 0.34], [210020.71, 65866.05, 0.35]];
+const CVP = [[1.5, 0.03676], [2, 0.04851], [2.5, 0.05556], [3, 0.06026], [3.5, 0.06361], [4, 0.06613], [999, 0.07513]];
+const SAV = { e1: ['pct', 0.05], e2: ['pct', 0.05], e3: ['fijo', 300], e4: ['pct', 0.05], e5: ['pct', 0.05], e6: ['no', 0], e7: ['pct', 0.10], e8: ['pct', 0.05] };
+const LOANS = { e1: { tipo: 'Préstamo de la empresa', monto: 6000, pago: 500, n: 1, de: 12, fecha: '1 feb 2027' }, e4: { tipo: 'Préstamo personal', monto: 3000, pago: 250, n: 8, de: 12, fecha: '1 nov 2026' }, e8: { tipo: 'Préstamo de la empresa', monto: 4000, pago: 400, n: 3, de: 10, fecha: '1 ene 2027' } };
+const r2 = (x) => Math.round(x * 100) / 100;
+const calcNom = (x, faltas, hed, het, dom) => {
+  const vh = x.sd / 8, sueldo = x.sd * 15, descF = faltas * x.sd, sept = faltas * x.sd / 6, heD = hed * vh * 2, heT = het * vh * 3, pdom = dom * x.sd * 0.25;
+  const total = sueldo - descF - sept + heD + heT + pdom;
+  const exHE = Math.min(heD * 0.5, 10 * UMA), exDom = Math.min(pdom, dom * UMA);
+  const grav = r2(total - exHE - exDom);
+  let row = ISRQ[0];
+  ISRQ.forEach((b) => { if (grav >= b[0]) row = b; });
+  const isr = r2(row[1] + (grav - row[0]) * row[2]);
+  const sub = grav * 2 <= 11492.66 ? r2(536.22 / 30.4 * 15) : 0;
+  const isrRet = Math.max(r2(isr - sub), 0);
+  const vac = VAC[Math.min(x.anios, 10)], fac = 1 + (15 + vac * 0.25) / 365, sbc = r2(x.sd * fac), dias = 15 - faltas;
+  const exc = Math.max(sbc - 3 * UMA, 0);
+  const art36 = x.sd <= 315.04;
+  const imss = art36 ? 0 : r2(r2(exc * 0.004 * dias) + r2(sbc * 0.0025 * dias) + r2(sbc * 0.00375 * dias) + r2(sbc * 0.00625 * dias) + r2(sbc * 0.01125 * dias));
+  const sv = SAV[x.id], caja = sv[0] === 'pct' ? r2(sueldo * sv[1]) : sv[0] === 'fijo' ? sv[1] : 0;
+  const ln = LOANS[x.id], loan = ln ? ln.pago : 0;
+  const ratio = sbc / UMA; let cv = CVP[CVP.length - 1][1];
+  for (let i = CVP.length - 1; i >= 0; i--) { if (ratio <= CVP.at(i)[0]) cv = CVP.at(i)[1]; }
+  const pat = r2(UMA * 0.204 * 15 + exc * 0.011 * dias + sbc * (0.007 + 0.0105 + 0.0175 + 0.01 + 0.0054355 + 0.02 + cv + 0.05) * dias);
+  const bruto = r2(total - isrRet - imss - caja - loan), neto = Math.floor(bruto * 10 + 1e-6) / 10, ajuste = r2(bruto - neto);
+  return { ajuste, art36, vh, sueldo, descF, sept, heD, heT, pdom, total, exHE, exDom, grav, row, isr, sub, isrRet, vac, fac, sbc, dias, exc, imss, caja, sv, ln, loan, cv, pat, neto };
+};
+const DOCN = ['Contrato individual de trabajo', 'Identificación oficial (INE)', 'CURP', 'RFC (constancia de situación fiscal)', 'NSS', 'Comprobante de domicilio'];
+const MAPC = [['Código', 'Clave de CONTPAQi', 'Sinónimo de ERP', 'ok'], ['Apellido paterno', 'Nombre completo (se unen)', 'Unión de columnas', 'ok'], ['Apellido materno', 'Nombre completo (se unen)', 'Unión de columnas', 'ok'], ['Nombre', 'Nombre completo (se unen)', 'Unión de columnas', 'ok'], ['Domicilio', 'Dirección', 'Sinónimo', 'ok'], ['F. Nac.', 'Fecha de nacimiento', 'Sinónimo', 'ok'], ['Fecha alta', 'Fecha de ingreso', 'Sinónimo de ERP', 'ok'], ['Puesto', 'Puesto', 'Exacto', 'ok'], ['Área', 'Departamento', 'Similitud 88%', 'warn'], ['Sucursal', 'Sucursal', 'Exacto', 'ok'], ['Salario diario', 'Salario diario', 'Exacto', 'ok'], ['Talla de playera', 'Se descarta', 'Ignorada', 'gray'], ['Banco anterior', 'Se descarta', 'Ignorada', 'gray']];
+const IMPR = [
+  { n: 2, name: 'Rosa Gómez Martínez', ing: '22/02/2027', puesto: 'Técnica de campo', suc: 'Monterrey Centro', sal: '$480.00', k: 'ok', msg: '' },
+  { n: 3, name: 'Pedro Salinas Ruiz', ing: '22/02/2027', puesto: 'Almacenista', suc: 'Apodaca', sal: '$420.00', k: 'ok', msg: '' },
+  { n: 4, name: 'Lucía Garza Peña', ing: '03/03/2027', puesto: 'Vendedor', suc: 'San Pedro', sal: '$450.00', k: 'warn', msg: 'La fecha venía como número de Excel (46449); se convirtió a 03/03/2027.' },
+  { n: 5, name: 'Héctor Villarreal Soto', ing: '22/02/2027', puesto: 'Montacarguista', suc: 'Apodaca', sal: '$430.00', k: 'bad', msg: 'El puesto no existe en el catálogo.' },
+  { n: 6, name: 'Ana López', ing: '01/03/2023', puesto: 'Auxiliar administrativo', suc: 'Monterrey Centro', sal: '$450.00', k: 'bad', msg: 'CURP ya registrada en EMP-023 (Ana López).' }
+];
+const money = (n) => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+const pts = (n) => (n > 0 ? '+' : '−') + Math.abs(n).toFixed(1);
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'tablero', canal: 'Todos', sel: 'p1', auth: {}, emp: 'e1', scoreEmp: 'e1', rep: 'asis', cols: { fecha: true, emp: true, suc: false, ent: true, sal: true, horas: true, ret: true, canal: true }, pre: 'e1', toast: '', docsUp: {}, ctp: false, cuadre: false, altaTab: 'form', altaId: '', nextNum: 51, impStart: 51, imp: false, impDone: false, photo: false, altaDocs: {},
+      af: { name: 'Rosa Gómez Martínez', nac: '1998-05-14', dom: 'Av. Lincoln 2410, Col. Mitras Norte, Monterrey, N.L., CP 64320', tel: '+52 81 1234 5678', curp: 'GOMR980514MNLNRS09', rfc: 'GOMR980514QX2', nss: '43169812345', ini: '2027-02-22', sal: '$480.00' } };
+  }
+  say(msg) { this.setState({ toast: msg }); }
+  renderVals() {
+    const s = this.state;
+    const empOf = (id) => EMPS.find((e) => e.id === id);
+    const nav = NAV.map(([k, label]) => {
+      const pend = AUTHS.filter((a) => !s.auth[a.id]).length;
+      const on = s.view === k;
+      return { label: k === 'auth' ? label + ' (' + pend + ')' : label,
+        go: () => this.setState({ view: k, toast: '' }),
+        style: 'font:inherit;font-size:14px;text-align:left;border:0;border-radius:8px;padding:10px 12px;min-height:42px;cursor:pointer;' + (on ? 'background:#0B6E69;color:#fff;font-weight:600' : 'background:transparent;color:#D6DBE1') };
+    });
+    const pending = AUTHS.filter((a) => !s.auth[a.id]).length;
+    const punches = PUNCHES.map((p) => {
+      let estatus = p.estatus, b = p.b;
+      if (p.id === 'p1' && s.auth.a1) { estatus = s.auth.a1 === 'ok' ? 'Válida (autorizada)' : 'Rechazada'; b = s.auth.a1 === 'ok' ? 'ok' : 'bad'; }
+      if (p.id === 'p6' && s.auth.a2) { estatus = s.auth.a2 === 'ok' ? 'Válida (autorizada)' : 'Rechazada'; b = s.auth.a2 === 'ok' ? 'ok' : 'bad'; }
+      return { ...p, estatus, badge: B[b], isWa: p.canal === 'WhatsApp', isZk: p.canal !== 'WhatsApp',
+        pick: () => this.setState({ sel: p.id }),
+        rowStyle: s.sel === p.id ? 'background:#E7F3F2' : '',
+        sitio: p.origen, dotX: p.inside ? 132 : 230, dotY: p.inside ? 64 : 38, dotColor: p.inside ? '#0B6E69' : '#B45309',
+        origen: p.canal === 'WhatsApp' ? p.origen : p.origen + ' (' + p.sn + ')', horaReloj: p.s, horaServ: p.r ? p.r + ' · desfase ' + (Number(p.r.slice(-2)) - Number((p.s || '00').slice(-2))) + ' s' : '',
+        raw: p.pin ? p.pin + '\t2027-02-16 ' + p.s + '\t0\t' + (p.verif === 'Huella' ? '1' : '0') + '\t0\t0' : '' };
+    });
+    const filtered = punches.filter((p) => s.canal === 'Todos' || p.canal === s.canal);
+    const sel = punches.find((p) => p.id === s.sel) || punches[0];
+    const auths = AUTHS.map((a) => {
+      const d = s.auth[a.id];
+      return { ...a, open: !d, state: d ? (d === 'ok' ? 'Aprobada' : 'Rechazada') : 'Pendiente', badge: B[d ? (d === 'ok' ? 'ok' : 'bad') : 'warn'],
+        approve: () => this.setState({ auth: { ...s.auth, [a.id]: 'ok' }, toast: 'Aprobada: ' + a.emp + '. Queda en la bitácora con tu usuario y la hora.' }),
+        reject: () => this.setState({ auth: { ...s.auth, [a.id]: 'no' }, toast: 'Rechazada: ' + a.emp + '. En el sistema real se pide un comentario obligatorio.' }) };
+    });
+    const e = empOf(s.emp);
+    const vacDias = VAC[Math.min(e.anios, 10)];
+    const codeOf = (x) => 'EMP-' + x.num.slice(1);
+    const docState = (x, i) => (s.docsUp[x.id + i] ? 'V' : x.docs[i]);
+    const docs = DOCN.map((n, i) => {
+      const c = docState(e, i);
+      return { name: n, state: c === 'V' ? 'Vigente' : c === 'X' ? 'Vencido' : 'Falta', badge: B[c === 'V' ? 'ok' : c === 'X' ? 'late' : 'warn'],
+        meta: c === 'V' ? (s.docsUp[e.id + i] ? 'Subido hoy · v2 · sha256 guardado' : 'Subido ' + e.ingreso + ' · v1') : c === 'X' ? 'Venció el 31 ene 2027' : 'Obligatorio · aviso enviado',
+        btn: c === 'V' ? 'Ver' : 'Subir',
+        act: c === 'V' ? () => this.say('En el sistema real se abre el visor del documento: ' + n + ' de ' + e.name + '.') : () => this.setState({ docsUp: { ...s.docsUp, [e.id + i]: true }, toast: n + ' subido. Queda como versión nueva con su hash y el semáforo se actualiza.' }) };
+    });
+    const nBad = docs.filter((d) => d.state !== 'Vigente').length;
+    const sv = SAV[e.id], ln = LOANS[e.id];
+    const eFac = 1 + (15 + vacDias * 0.25) / 365;
+    const histBase = [{ fecha: e.ingreso, tipo: 'Alta', txt: 'Ingreso como ' + (e.anios >= 3 ? 'auxiliar' : e.puesto.toLowerCase()) + ' en ' + e.lugar, b: 'ok' }];
+    if (e.anios >= 3) histBase.push({ fecha: '1 jul 2025', tipo: 'Cambio de puesto', txt: 'Promoción a ' + e.puesto.toLowerCase(), b: 'gray' });
+    histBase.push({ fecha: '15 ene 2026', tipo: 'Aumento', txt: 'Salario de ' + money(e.sd - 30) + ' a ' + money(e.sd) + ' diarios', b: 'gray' });
+    histBase.push({ fecha: '10 sep 2026', tipo: 'Capacitación', txt: 'Seguridad e higiene, 8 h (constancia DC-3)', b: 'gray' });
+    if (ln) histBase.push({ fecha: ln.fecha, tipo: 'Préstamo', txt: ln.tipo + ' por ' + money(ln.monto), b: 'gray' });
+    const emp = { ...e, code: codeOf(e), ini: e.name.split(' ').map((w) => w[0]).join(''), sdTxt: money(e.sd) + ' diarios', sbcTxt: money(r2(e.sd * eFac)) + ' (factor ' + eFac.toFixed(4) + ')',
+      cajaTxt: sv[0] === 'pct' ? (sv[1] * 100) + '% del sueldo' : sv[0] === 'fijo' ? money(sv[1]) + ' por quincena' : 'No participa',
+      loanTxt: ln ? ln.tipo + ' de ' + money(ln.monto) + ' · pago ' + ln.n + ' de ' + ln.de + ' · ' + money(ln.pago) + ' por quincena · saldo ' + money(ln.monto - ln.pago * ln.n) : 'Sin préstamos activos.',
+      horario: e.modalidad.startsWith('Campo') ? 'L a S, 8:00 a 17:00' : 'L a V 9:00 a 18:00, comida 14:00', vacDias, vacDisp: vacDias - e.vacTom, docs,
+      alertStyle: nBad ? 'margin-top:10px;background:#FFF1DB;color:#8A4B00;border-radius:8px;padding:8px 10px;font-size:13px' : 'margin-top:10px;font-size:12px;color:#5B6470',
+      docAlert: nBad ? nBad + ' documento(s) requieren atención. Se avisó a RH y al empleado por WhatsApp.' : 'Expediente completo y vigente.',
+      hist: histBase.map((h) => ({ ...h, badge: B[h.b] })) };
+    const emps = EMPS.map((x) => {
+      const bad = DOCN.filter((_, i) => docState(x, i) !== 'V').length;
+      return { ...x, code: codeOf(x), docTxt: bad ? bad + ' pend.' : 'Completo', docBadge: B[bad ? 'warn' : 'ok'], pick: () => this.setState({ emp: x.id }), style: 'display:block;padding:10px;border-radius:8px;' + (s.emp === x.id ? 'background:#E7F3F2' : '') };
+    });
+    const ranking = [...EMPS].sort((a, b) => b.score - a.score).map((x, i) => ({ pos: i + 1, name: x.name, depto: x.depto, score: x.score.toFixed(1),
+      pick: () => this.setState({ scoreEmp: x.id }), rowStyle: s.scoreEmp === x.id ? 'background:#E7F3F2' : '',
+      bar: 'height:10px;border-radius:4px;width:' + x.score + '%;background:' + (x.score >= 80 ? '#0B6E69' : x.score >= 70 ? '#5B8FA8' : '#B45309') }));
+    const se = empOf(s.scoreEmp);
+    const scoreEmp = { name: se.name, score: se.score.toFixed(1), events: se.ev.map(([label, v]) => ({ label, pts: pts(v), style: 'font-weight:600;color:' + (v > 0 ? '#1E6B34' : '#9A3412') })) };
+    const preRows = PRE.map(([id, faltas, hed, het, dom]) => {
+      const x = empOf(id), c = calcNom(x, faltas, hed, het, dom);
+      const lines = [{ c: 'Sueldo de la quincena', d: money(x.sd) + ' × 15 días', v: money(c.sueldo) }];
+      if (faltas) { lines.push({ c: 'Faltas injustificadas', d: faltas + ' × ' + money(x.sd), v: '−' + money(c.descF) }); lines.push({ c: 'Séptimo día proporcional', d: faltas + ' × ' + money(x.sd) + ' / 6', v: '−' + money(c.sept) }); }
+      if (hed) lines.push({ c: 'Horas extra dobles', d: hed + ' h × ' + money(c.vh) + ' × 2 · exento ' + money(c.exHE), v: money(c.heD) });
+      if (het) lines.push({ c: 'Horas extra triples', d: het + ' h × ' + money(c.vh) + ' × 3 · gravadas', v: money(c.heT) });
+      if (dom) lines.push({ c: 'Prima dominical', d: dom + ' × ' + money(x.sd) + ' × 25% · exento ' + money(c.exDom), v: money(c.pdom) });
+      const ded = [{ c: 'ISR', d: 'Base gravada ' + money(c.grav) + ' · ' + money(c.row[1]) + ' + ' + (c.row[2] * 100).toFixed(2) + '% del excedente' + (c.sub ? ' − subsidio ' + money(c.sub) : ' · sin subsidio (ingreso arriba del tope)'), v: '−' + money(c.isrRet) },
+        { c: 'Cuotas IMSS del trabajador', d: 'SBC ' + money(c.sbc) + ' × ' + c.dias + ' días cotizados', v: '−' + money(c.imss) }];
+      if (c.caja) ded.push({ c: 'Caja de ahorro', d: c.sv[0] === 'pct' ? (c.sv[1] * 100) + '% de ' + money(c.sueldo) : 'Monto fijo', v: '−' + money(c.caja) });
+      if (c.ln) ded.push({ c: c.ln.tipo, d: 'Pago ' + (c.ln.n) + ' de ' + c.ln.de + ' · saldo queda en ' + money(c.ln.monto - c.ln.pago * c.ln.n), v: '−' + money(c.loan) });
+      const diasPago = 15 - faltas - faltas / 6;
+      const pLines = [{ sat: 'P 001', no: '001', c: 'Sueldo', d: money(x.sd) + ' × ' + diasPago.toFixed(3) + ' días', v: money(x.sd * diasPago) }];
+      if (hed) pLines.push({ sat: 'P 019', no: '—', c: 'Horas extra dobles', d: hed + ' h · exento ' + money(c.exHE), v: money(c.heD) });
+      if (het) pLines.push({ sat: 'P 019', no: '—', c: 'Horas extra triples', d: het + ' h · gravadas', v: money(c.heT) });
+      if (dom) pLines.push({ sat: 'P 020', no: '—', c: 'Prima dominical', d: dom + ' domingos · exento ' + money(c.exDom), v: money(c.pdom) });
+      pLines.push({ sat: 'OP 002', no: '035', c: 'Subs al Empleo mes', d: c.sub ? 'Subsidio aplicado contra el ISR' : 'Ingreso arriba del tope', v: money(0) });
+      const dLines = [];
+      if (c.imss) dLines.push({ sat: '001', no: '—', c: 'IMSS', d: 'SBC ' + money(c.sbc) + ' × ' + c.dias + ' días', v: money(c.imss) });
+      else dLines.push({ sat: '001', no: '—', c: 'IMSS', d: 'Lo paga el patrón (art. 36 LSS)', v: money(0) });
+      dLines.push({ sat: '002', no: '—', c: 'ISR', d: 'Base gravada ' + money(c.grav), v: money(c.isrRet) });
+      if (c.caja) dLines.push({ sat: '004', no: '—', c: 'Caja de ahorro', d: c.sv[0] === 'pct' ? (c.sv[1] * 100) + '% del sueldo' : 'Monto fijo', v: money(c.caja) });
+      if (c.ln) dLines.push({ sat: '004', no: '—', c: c.ln.tipo, d: 'Pago ' + c.ln.n + ' de ' + c.ln.de + ' · saldo ' + money(c.ln.monto - c.ln.pago * c.ln.n), v: money(c.loan) });
+      if (c.ajuste) dLines.push({ sat: '004', no: '099', c: 'Ajuste al neto', d: 'Redondeo a décimos', v: money(c.ajuste) });
+      return { id, name: x.name, first: x.name.split(' ')[0], cod: String(Number(x.num.slice(1))), nameUp: x.name.toUpperCase(), puestoUp: x.puesto.toUpperCase(), deptoUp: x.depto.toUpperCase(), diasPago: diasPago.toFixed(3), sbcT: money(c.sbc), pLines, dLines,
+        descT: money(r2(c.caja + c.loan + c.ajuste)), retT: money(r2(c.isrRet + c.imss)), sub: 'EMP-' + x.num.slice(1) + ' · ' + x.puesto + ' · SD ' + money(x.sd), totalN: c.total, total: money(c.total), lines, ded,
+        isrN: c.isrRet, imssN: c.imss, cajaN: c.caja, loanN: c.loan, netoN: c.neto, patN: c.pat,
+        isrT: money(c.isrRet), imssT: money(c.imss), cajaT: c.caja ? money(c.caja) : '—', loanT: c.loan ? money(c.loan) : '—', netoT: money(c.neto), patT: money(c.pat), cvPct: (c.cv * 100).toFixed(3) + '%',
+        pick: () => this.setState({ pre: id }), rowStyle: s.pre === id ? 'background:#E7F3F2' : '' };
+    });
+    const sumOf = (k) => money(r2(preRows.reduce((t, r) => t + r[k], 0)));
+    const ps = preRows.find((r) => r.id === s.pre);
+    const af = s.af;
+    const fld = (k, label, opt) => ({ label, val: af[k], set: (ev) => this.setState({ af: { ...s.af, [k]: ev.target.value } }), type: (opt && opt.type) || 'text', cls: 'in' + (opt && opt.mono ? ' mono' : ''), style: opt && opt.span ? 'grid-column: span 2' : '' });
+    const nextId = 'EMP-' + String(s.nextNum).padStart(3, '0');
+    const salN = Number(String(af.sal).replace(/[^0-9.]/g, '')) || 0;
+    let impN = s.impStart;
+    const impRows = IMPR.map((r) => ({ ...r, id: r.k === 'bad' ? '—' : 'EMP-' + String(impN++).padStart(3, '0'), est: r.k === 'ok' ? 'Lista' : r.k === 'warn' ? 'Advertencia' : 'Error', badge: B[r.k] }));
+    const altaDocs = DOCN.map((n, i) => ({ name: n, state: s.altaDocs[i] ? 'Cargado' : 'Falta', badge: B[s.altaDocs[i] ? 'ok' : 'warn'], up: () => this.setState({ altaDocs: { ...s.altaDocs, [i]: true } }) }));
+    const nDocs = Object.keys(s.altaDocs).length;
+    const activeCols = COLS.filter(([k]) => s.cols[k]).map(([k, label]) => ({ k, label }));
+    return {
+      nav, toast: s.toast,
+      title: { tablero: 'Tablero del día', checadas: 'Checadas', auth: 'Autorizaciones', exp: 'Expediente digital', score: 'Score de desempeño', rep: 'Reportes', pre: 'Nómina de la quincena', alta: 'Alta de personal' }[s.view],
+      isTablero: s.view === 'tablero', isChecadas: s.view === 'checadas', isAuth: s.view === 'auth', isExp: s.view === 'exp', isScore: s.view === 'score', isRep: s.view === 'rep', isPre: s.view === 'pre',
+      isAlta: s.view === 'alta', altaIsForm: s.altaTab === 'form', altaIsImport: s.altaTab === 'imp', altaSaved: !!s.altaId, altaEditing: !s.altaId,
+      altaTabs: [['form', 'Alta individual'], ['imp', 'Carga masiva desde Excel o CSV']].map(([k, label]) => ({ label, pick: () => this.setState({ altaTab: k }), style: s.altaTab === k ? 'background:#15191F;color:#fff;border-color:#15191F' : '' })),
+      nextId, altaName: af.name, altaId: s.altaId,
+      g1: [fld('name', 'Nombre completo', { span: true }), fld('nac', 'Fecha de nacimiento', { type: 'date' }), fld('dom', 'Domicilio', { span: true }), fld('tel', 'Teléfono WhatsApp'), fld('curp', 'CURP', { mono: true }), fld('rfc', 'RFC', { mono: true }), fld('nss', 'NSS', { mono: true })],
+      g2: [fld('ini', 'Fecha de inicio', { type: 'date' })], g3: [fld('sal', 'Salario base')],
+      sbcTxt: 'SBC calculado: ' + money(r2(salN * (1 + (15 + 12 * 0.25) / 365))) + ' (factor 1.0493: 15 días de aguinaldo y 12 de vacaciones al 25%).',
+      photoStyle: 'width:120px;height:120px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:34px;' + (s.photo ? 'background:linear-gradient(160deg,#CBD5DF,#8C9BAA);color:#fff' : 'background:#EEF0F2;color:#8A929C;font-size:13px;font-weight:500'),
+      photoTxt: s.photo ? af.name.split(' ').slice(0, 2).map((w) => w[0]).join('') : 'Sin foto',
+      takePhoto: () => this.setState({ photo: true }),
+      altaDocs,
+      saveAlta: () => { if (!af.name.trim()) { this.say('Falta el nombre completo.'); return; } this.setState({ altaId: nextId, nextNum: s.nextNum + 1, impStart: s.impDone ? s.impStart : s.nextNum + 1, toast: 'Alta guardada con el ID ' + nextId + '.' }); },
+      onboarding: [{ t: 'Alta ante el IMSS (aviso afiliatorio)', s: 'Pendiente', badge: B.warn }, { t: 'Contrato firmado y cargado', s: s.altaDocs[0] ? 'Hecho' : 'Pendiente', badge: B[s.altaDocs[0] ? 'ok' : 'warn'] },
+        { t: 'Papelería', s: nDocs + ' de 6', badge: B[nDocs === 6 ? 'ok' : 'warn'] }, { t: 'Número de WhatsApp registrado en el bot', s: 'Hecho', badge: B.ok }, { t: 'Aviso de privacidad y consentimiento de GPS y foto', s: 'Enviado por WhatsApp', badge: B.gray }],
+      newAlta: () => this.setState({ altaId: '', photo: false, altaDocs: {}, af: { ...s.af, name: '' } }),
+      upload: () => this.setState({ imp: true }), impLoaded: s.imp,
+      tplXls: () => this.say('En el sistema real se descarga la plantilla de Excel con las columnas exactas del alta.'),
+      errXls: () => this.say('En el sistema real se descarga un Excel con las 2 filas con error y el motivo en una columna.'),
+      mapCols: MAPC.map(([col, field, how, k]) => ({ col, field, how, badge: B[k], rowStyle: k === 'gray' ? 'color:#8A929C' : '' })),
+      impRows, impSummary: '2 listas · 1 con advertencia · 2 con error. Se importarán 3 empleados; las filas con error se corrigen y se vuelven a subir.',
+      impDone: s.impDone, impBtn: s.impDone ? '3 empleados importados' : 'Confirmar e importar 3 empleados',
+      confirmImp: () => this.setState({ impDone: true, nextNum: s.impStart + 3, toast: '3 empleados importados con sus IDs y su movimiento ALTA. El lote queda registrado con el archivo y su hash.' }),
+      baja: () => this.say('Baja de ' + e.name + ': se abre la lista de salida (finiquito, baja ante el IMSS, quitar del reloj ZK, desactivar WhatsApp, saldar préstamos) y el convenio ante el Centro de Conciliación.'),
+      ctpOpen: s.ctp, cuadreOk: s.cuadre, openCtp: () => this.setState({ ctp: !s.ctp }),
+      ctpDyh: PRE.map(([id, f, hd, ht, d]) => { const x = empOf(id); return { cod: String(Number(x.num.slice(1))), name: x.name, f, hd, ht, d }; }),
+      ctpPdo: PRE.map(([id, f, hd, ht, d]) => { const x = empOf(id), r = preRows.find((p) => p.id === id); return { cod: String(Number(x.num.slice(1))), name: x.name, pd: d ? money(d * x.sd * 0.25) : '—', caja: r.cajaT, loan: r.loanT }; }),
+      dlDyh: () => this.say('En el sistema real se descarga el Excel de días y horas con los conceptos de su CONTPAQi, listo para pegar en la hoja de CONTPAQi Nóminas.'),
+      dlPdo: () => this.say('En el sistema real se descarga el Excel de percepciones y deducciones por importe.'),
+      doCuadre: () => this.setState({ cuadre: true, toast: 'Reporte de CONTPAQi leído y comparado empleado por empleado.' }),
+      isrTotal: sumOf('isrN'), imssTotal: sumOf('imssN'), cajaTotal: sumOf('cajaN'), loanTotal: sumOf('loanN'), netoTotal: sumOf('netoN'), patTotal: sumOf('patN'),
+      printRec: () => this.say('En el sistema real se imprime el recibo de ' + ps.name + ' con firma de conformidad. El timbrado CFDI queda fuera por ahora.'),
+      kpis: [{ label: 'Presentes', value: '41 / 50', sub: '35 sucursal · 6 campo' }, { label: 'Retardos', value: '3', sub: 'Tolerancia 10 min' }, { label: 'Sin checar', value: '6', sub: '2 con vacaciones' },
+        { label: 'Por autorizar', value: String(pending), sub: 'Geocerca, sin huella, horas extra' }, { label: 'Relojes en línea', value: '3 / 3', sub: 'Último envío hace 6 min' }],
+      punches, filtered, sel,
+      clocks: [{ name: 'Monterrey Centro', state: 'En línea', badge: B.ok, detail: 'CKPF221360012 · ADMS · desfase +2 s' }, { name: 'San Pedro', state: 'En línea', badge: B.ok, detail: 'CKPF221360027 · ADMS · desfase +1 s' }, { name: 'Apodaca', state: 'En línea', badge: B.ok, detail: 'CKPF221360031 · agente en PC · desfase +2 s' }],
+      canales: ['Todos', 'Reloj ZK', 'WhatsApp'].map((c) => ({ label: c, pick: () => this.setState({ canal: c }), style: s.canal === c ? 'background:#15191F;color:#fff;border-color:#15191F' : '' })),
+      auths, pendingText: pending ? pending + ' pendientes. Al decidir, la checada o las horas extra se actualizan en la jornada y en la prenómina.' : 'No hay pendientes.',
+      emps, emp, ranking, scoreEmp,
+      deptos: [{ name: 'Administración', avg: '88.5', n: 2 }, { name: 'Ventas', avg: '81.6', n: 2 }, { name: 'Operaciones', avg: '81.4', n: 3 }, { name: 'Almacén', avg: '64.8', n: 1 }],
+      repTypes: [['asis', 'Asistencia'], ['tarjeta', 'Tarjeta de asistencia'], ['ubic', 'Ubicaciones de checado']].map(([k, label]) => ({ label, pick: () => this.setState({ rep: k }), style: s.rep === k ? 'background:#15191F;color:#fff;border-color:#15191F' : '' })),
+      repIsAsis: s.rep === 'asis', repIsTarjeta: s.rep === 'tarjeta', repIsUbic: s.rep === 'ubic',
+      cols: COLS.map(([k, label]) => ({ label, on: !!s.cols[k], toggle: () => this.setState({ cols: { ...s.cols, [k]: !s.cols[k] } }) })),
+      activeCols, asisRows: ASIS.map((r) => ({ cells: activeCols.map((c) => ({ v: r[c.k] })) })),
+      tarjeta: TARJ.map(([dia, e2, sc, rc, sl, inc]) => ({ dia, e: e2, sc, rc, s: sl, inc })),
+      ubic: UBIC.map((u) => ({ ...u, badge: B[u.b] })),
+      exportPdf: () => this.say('En el sistema real se genera el PDF listo para imprimir (carta u oficio, con logo y firmas).'),
+      exportXls: () => this.say('En el sistema real se descarga el archivo de Excel con las columnas elegidas.'),
+      exportCsv: () => this.say('En el sistema real se descarga el CSV con las columnas elegidas.'),
+      saveTpl: () => this.say('Plantilla guardada: aparecerá en la lista de reportes de RH.'),
+      pre: preRows, preCount: preRows.length, preTotal: money(preRows.reduce((t, r) => t + r.totalN, 0)), preSel: ps,
+      sendZada: () => this.say('Nómina de la quincena autorizada por Daniela Ortiz. Se cierra el periodo, se descuentan los préstamos y se genera el layout de dispersión bancaria.')
+    };
+  }
+}
+</script>
+</body>
+</html>
