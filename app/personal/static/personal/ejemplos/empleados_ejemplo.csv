@@ -1,0 +1,8 @@
+Código;Apellido paterno;Apellido materno;Nombre(s);F. alta;Salario diario;Departameto;Puesto;Sucursal;Número de seguridad social;CURP;Talla de playera;Celular
+501;Prueba;Uno;Andrea;05/01/2026;420.00;Ventas;Vendedor;Monterrey Centro;12345678901;PRUA900215MNLRNN01;M;81 1111 0001
+502;Ficticio;Dos;Bruno;2026-02-10;380;Ventas;Ejecutivo de mostrador;San Nicolás;12345678902;FIDB880310HNLCSR02;G;8111110002
+503;Ejemplo;Tres;Carla;10/03/2026;400;Ventas;Cajero;Guadalupe;12345678903;CURP-MAL-ESCRITA;CH;8111110003
+504;Demo;Cuatro;Daniel;15/03/2026;250;Operaciones;Chofer;Monterrey Centro;12345678904;DECD920101HNLMTN04;G;8111110004
+505;Muestra;Cinco;Elena;01/04/2026;450;Ventas;Vendedor;Monterrey Centro;12345678905;PRUA900215MNLRNN01;M;8111110005
+506;Simulado;Seis;Fernando;46023;410;Operaciones;Técnico instalador;Sucursal Inexistente;12345678906;SISF950505HNLMMR06;XL;8111110006
+507;Inventado;Siete;Gabriela;20/04/2026;395.50;Administración;Auxiliar administrativo;Guadalupe;1234567;INSG970707MNLNTB07;S;8111110007

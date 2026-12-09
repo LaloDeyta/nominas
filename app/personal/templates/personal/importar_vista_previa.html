@@ -1,0 +1,26 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block contenido %}
+<div class="grid">
+  <div class="card kpi"><div class="k">Archivo</div><div style="margin-top:6px;font-weight:600">{{ lote.archivo_nombre }}</div><div class="small">{{ lote.get_estatus_display }}</div></div>
+  <div class="card kpi"><div class="k">Filas que se darán de alta</div><div class="n" style="color:var(--ok)">{{ lote.filas_ok }}</div></div>
+  <div class="card kpi"><div class="k">Filas con error (no se importan)</div><div class="n" style="color:var(--bad)">{{ lote.filas_error }}</div></div>
+  <div class="card kpi"><div class="k">Columnas descartadas</div><div style="margin-top:6px">{% for c in lote.columnas_ignoradas %}<span class="badge">{{ c }}</span> {% empty %}Ninguna{% endfor %}</div></div>
+</div>
+<form method="post" class="card stack">{% csrf_token %}
+  <h2>Mapeo de columnas</h2>
+  <div class="scroll"><table class="tbl"><tr><th>Columna del archivo</th><th>Campo del sistema</th><th>Cómo se reconoció</th></tr>
+  {% for i, m in columnas %}<tr><td><b>{{ m.encabezado }}</b></td><td>{% if lote.estatus == "VISTA_PREVIA" %}<select name="campo_{{ i }}"><option value="">(descartar)</option>{% for k, v in campos.items %}<option value="{{ k }}" {% if k == m.campo %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% else %}{{ campos|get:m.campo }}{% endif %}</td><td class="small">{{ m.como }}</td></tr>{% endfor %}
+  </table></div>
+  {% if lote.estatus == "VISTA_PREVIA" %}<div class="row wrap"><button class="btn" name="accion" value="remapear">Aplicar cambios de mapeo</button>
+  <button class="btn btn-p" name="accion" value="confirmar" {% if not lote.filas_ok %}disabled{% endif %}>Confirmar alta de {{ lote.filas_ok }} empleados</button>
+  <button class="btn btn-bad" name="accion" value="cancelar">Cancelar carga</button></div>{% endif %}
+</form>
+<div class="card"><h2>Vista previa</h2><div class="scroll"><table class="tbl">
+  <tr><th>Fila</th><th>Estado</th><th>Nombre</th><th>Apellidos</th><th>CURP</th><th>RFC</th><th>NSS</th><th>Ingreso</th><th class="num">Salario</th><th>Puesto</th><th>Sucursal</th><th>Código</th><th>Detalle</th></tr>
+  {% for f in lote.filas %}<tr>
+    <td>{{ f.fila }}</td><td><span class="badge {% if f.estado == 'ok' %}ok{% elif f.estado == 'aviso' %}warn{% else %}bad{% endif %}">{% if f.estado == 'ok' %}Lista{% elif f.estado == 'aviso' %}Con advertencia{% else %}Con error{% endif %}</span>{% if f.empleado %}<div class="mono">{{ f.empleado }}</div>{% endif %}</td>
+    <td>{{ f.datos.nombre }}</td><td>{{ f.datos.apellidos }}</td><td class="mono">{{ f.datos.curp }}</td><td class="mono">{{ f.datos.rfc }}</td><td class="mono">{{ f.datos.nss }}</td>
+    <td>{{ f.datos.fecha_ingreso }}</td><td class="num">{{ f.datos.salario_diario }}</td><td>{{ f.datos.puesto|default:"" }}</td><td>{{ f.datos.sucursal|default:"" }}</td><td class="mono">{{ f.datos.contpaqi_codigo|default:"" }}</td>
+    <td class="small">{% for x in f.errores %}<div style="color:var(--bad)">• {{ x }}</div>{% endfor %}{% for x in f.avisos %}<div style="color:var(--warn)">• {{ x }}</div>{% endfor %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

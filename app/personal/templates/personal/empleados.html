@@ -1,0 +1,19 @@
+{% extends "personal/base.html" %}
+{% block acciones %}{% if es_rh %}<a class="btn" href="{% url 'importar' %}">Importar Excel/CSV</a><a class="btn btn-p" href="{% url 'empleado_alta' %}">Alta de empleado</a>{% endif %}{% endblock %}
+{% block contenido %}
+<form class="filters card" method="get">
+  <label>Buscar <input type="text" name="q" value="{{ q }}" placeholder="Nombre, ID o CURP"></label>
+  <label>Estatus <select name="estatus"><option value="ACTIVO" {% if estatus == "ACTIVO" %}selected{% endif %}>Activos</option><option value="BAJA" {% if estatus == "BAJA" %}selected{% endif %}>Bajas</option><option value="" {% if not estatus %}selected{% endif %}>Todos</option></select></label>
+  <button class="btn">Filtrar</button>
+</form>
+<div class="card scroll"><table class="tbl">
+  <tr><th>ID</th><th>Nombre</th><th>Puesto</th><th>Departamento</th><th>Lugar</th><th>Modalidad</th><th class="num">Salario diario</th><th>Ingreso</th><th>CONTPAQi</th><th>PIN reloj</th></tr>
+  {% for e in empleados %}<tr>
+    <td class="mono">{{ e.numero }}</td>
+    <td><div class="row"><span class="avatar">{{ e.iniciales }}</span><a href="{% url 'empleado_detalle' e.numero %}">{{ e.nombre_completo }}</a></div></td>
+    <td>{{ e.puesto|default:"" }}</td><td>{{ e.departamento|default:"" }}</td><td>{{ e.sitio_campo|default:e.sucursal|default:"" }}</td>
+    <td>{{ e.get_modalidad_display }}</td><td class="num">${{ e.salario_diario }}</td><td>{{ e.fecha_ingreso|date:"d/m/Y" }}</td>
+    <td class="mono">{{ e.contpaqi_codigo|default:"" }}</td><td class="mono">{{ e.pin_reloj|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="k">Sin resultados</td></tr>{% endfor %}
+</table><p class="k">{{ empleados|length }} empleados</p></div>
+{% endblock %}

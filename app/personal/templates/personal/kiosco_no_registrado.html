@@ -1,0 +1,9 @@
+{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kiosco no registrado</title><link rel="stylesheet" href="{% static 'personal/app.css' %}"></head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh"><div class="card stack" style="max-width:460px">
+<h1 style="font-size:20px">Esta PC no está registrada como kiosco</h1>
+<p>El checado web solo funciona en PCs que RH registró. Como las sucursales no tienen IP fija, cada PC se identifica con un token guardado en el navegador.</p>
+{% if es_rh %}<form method="post" action="{% url 'kiosco_registrar' %}" class="stack">{% csrf_token %}
+<label>Sucursal<select name="sucursal">{% for s in sucursales %}<option value="{{ s.pk }}">{{ s.nombre }}</option>{% endfor %}</select></label>
+<label>Nombre de la PC<input type="text" name="nombre" placeholder="PC recepción"></label><button class="btn btn-p">Registrar esta PC</button></form>
+{% else %}<p class="small">Pide a RH que entre con su usuario en esta PC y la registre. <a href="{% url 'login' %}?next={% url 'kiosco' %}">Entrar como RH</a></p>{% endif %}
+</div></body></html>

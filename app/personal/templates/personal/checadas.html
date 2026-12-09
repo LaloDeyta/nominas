@@ -1,0 +1,22 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}<a class="btn" href="?{{ request.GET.urlencode }}&formato=xlsx">Excel</a><a class="btn" href="?{{ request.GET.urlencode }}&formato=csv">CSV</a><button class="btn" onclick="print()">Imprimir</button>{% endblock %}
+{% block contenido %}
+<form class="filters card no-print" method="get">
+  <label>Desde <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}"></label>
+  <label>Hasta <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}"></label>
+  <label>Empleado <select name="empleado"><option value="">Todos</option>{% for e in empleados %}<option value="{{ e.numero }}" {% if f.empleado == e.numero %}selected{% endif %}>{{ e.numero }} {{ e.nombre_completo }}</option>{% endfor %}</select></label>
+  <label>Canal <select name="canal"><option value="">Todos</option>{% for k, v in canales %}<option value="{{ k }}" {% if f.canal == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <label>Estatus <select name="estatus"><option value="">Todos</option>{% for k, v in estatuses %}<option value="{{ k }}" {% if f.estatus == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+  <button class="btn">Filtrar</button>
+</form>
+<div class="print-only"><b>Checadas del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</b></div>
+<div class="card scroll"><table class="tbl">
+  <tr><th>Fecha y hora</th><th>ID</th><th>Empleado</th><th>Tipo</th><th>Canal</th><th>Método</th><th>Lugar</th><th>Ubicación</th><th>Estatus</th><th>Folio</th></tr>
+  {% for c in checadas %}<tr><td class="mono">{{ c.ocurrida_en|date:"d/m/Y H:i:s" }}</td><td class="mono">{{ c.empleado.numero }}</td><td>{{ c.empleado.nombre_completo }}</td><td>{{ c.get_tipo_display }}</td>
+  <td>{{ c.get_canal_display }}{% if c.reloj %}<div class="small mono">{{ c.reloj.numero_serie }}</div>{% endif %}</td><td>{{ c.metodo }}{% if c.validaciones.sin_huella %} <span class="badge warn">sin huella</span>{% endif %}</td>
+  <td>{{ c.sitio|default:c.sucursal|default:"" }}</td>
+  <td class="small">{% if c.lat %}{{ c.lat|floatformat:5 }}, {{ c.lng|floatformat:5 }} · ±{{ c.precision_m|floatformat:0 }} m{% if c.distancia_m is not None %} · {{ c.distancia_m|floatformat:0 }} m del sitio{% endif %}{% endif %}</td>
+  <td><span class="badge {{ c.estatus|estatus_clase }}">{{ c.get_estatus_display }}</span></td><td class="mono">{{ c.folio }}</td></tr>
+  {% empty %}<tr><td colspan="10" class="k">Sin checadas con esos filtros</td></tr>{% endfor %}
+</table><p class="k">{{ total }} checadas{% if total > 400 %} (se muestran 400; exporta para ver todas){% endif %}</p></div>
+{% endblock %}

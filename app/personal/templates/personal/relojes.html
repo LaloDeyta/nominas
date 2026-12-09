@@ -1,0 +1,30 @@
+{% extends "personal/base.html" %}
+{% block contenido %}
+<div class="card"><h2>Relojes dados de alta</h2>
+<table class="tbl"><tr><th>Serie</th><th>Modelo</th><th>Sucursal</th><th>Forma</th><th>Última conexión</th><th class="num">Registros</th></tr>
+{% for r in relojes %}<tr><td class="mono">{{ r.numero_serie }}</td><td>{{ r.modelo }}</td><td>{{ r.sucursal }}</td><td>{{ r.get_forma_display }}</td><td>{% if r.ultima_conexion %}hace {{ r.ultima_conexion|timesince:ahora }}{% else %}nunca{% endif %}</td><td class="num">{{ r.n }}</td></tr>{% endfor %}</table>
+<p class="small">Configuración en el reloj (menú Comunicación → ADMS / Servidor en la nube): dirección <span class="mono">{{ host }}</span>, ruta <span class="mono">/iclock/cdata</span>. El reloj inicia la conexión, así que la sucursal no necesita IP fija. Solo se aceptan series dadas de alta.</p></div>
+<div class="grid2">
+<form method="post" class="card stack">{% csrf_token %}<input type="hidden" name="accion" value="simular"><h2>Simular una huella en el reloj</h2>
+  <p class="small" style="margin:0">Manda una línea ATTLOG al mismo receptor que usan los relojes, con la hora actual y verificación por huella.</p>
+  <label>Reloj<select name="reloj">{% for r in relojes %}<option value="{{ r.pk }}">{{ r.sucursal }} · {{ r.numero_serie }}</option>{% endfor %}</select></label>
+  <label>Empleado<select name="empleado"><option value="">— PIN desconocido —</option>{% for e in empleados %}<option value="{{ e.pk }}">{{ e.pin_reloj }} · {{ e.nombre_completo }}</option>{% endfor %}</select></label>
+  <label>PIN (si eliges PIN desconocido)<input type="number" name="pin" value="999"></label>
+  <div><button class="btn btn-p">Checar</button></div>
+</form>
+<form method="post" enctype="multipart/form-data" class="card stack">{% csrf_token %}<input type="hidden" name="accion" value="usb"><h2>Importar archivo USB (respaldo)</h2>
+  <label>Reloj<select name="reloj">{% for r in relojes %}<option value="{{ r.pk }}">{{ r.sucursal }} · {{ r.numero_serie }}</option>{% endfor %}</select></label>
+  <label>{{ form.archivo.label }} {{ form.archivo }}</label>
+  <div><button class="btn btn-p">Importar</button></div>
+  <p class="small">Formato: PIN, fecha y hora, estado y verificación separados por tabulador. Los duplicados se descartan solos.</p>
+</form>
+</div>
+<div class="card"><h2>Bandeja “Sin asignar”</h2><p class="small">Registros con un PIN que no está ligado a ningún empleado. No se pierden: al ligarlos se crean sus checadas.</p>
+<table class="tbl"><tr><th>PIN</th><th class="num">Registros</th><th>Ligar con</th></tr>
+{% for s in sin_asignar %}<tr><td class="mono">{{ s.pin }}</td><td class="num">{{ s.n }}</td><td><form method="post" class="row">{% csrf_token %}<input type="hidden" name="accion" value="ligar"><input type="hidden" name="pin" value="{{ s.pin }}">
+<select name="empleado">{% for e in empleados %}{% if not e.pin_reloj %}<option value="{{ e.pk }}">{{ e.numero }} · {{ e.nombre_completo }}</option>{% endif %}{% endfor %}</select><button class="btn btn-sm">Ligar</button></form></td></tr>
+{% empty %}<tr><td colspan="3" class="k">Nada pendiente</td></tr>{% endfor %}</table></div>
+<div class="card scroll"><h2>Últimos registros originales (evidencia)</h2>
+<table class="tbl"><tr><th>Recibido</th><th>Reloj</th><th>PIN</th><th>Hora del reloj</th><th>Verificación</th><th>Línea original</th><th>Estatus</th></tr>
+{% for r in registros %}<tr><td class="mono">{{ r.recibido_en|date:"d/m H:i:s" }}</td><td class="mono">{{ r.reloj.numero_serie }}</td><td class="mono">{{ r.pin }}</td><td class="mono">{{ r.hora_reloj|date:"d/m/Y H:i:s" }}</td><td>{{ r.verificacion }}</td><td class="mono">{{ r.linea_original }}</td><td><span class="badge {% if r.estatus == 'PROCESADO' %}ok{% else %}warn{% endif %}">{{ r.get_estatus_display }}</span></td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ titulo|default:"Personal y Asistencia" }} · Personal y Asistencia</title>
+<link rel="stylesheet" href="{% static 'personal/app.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+  <nav class="side no-print" aria-label="Secciones">
+    <div class="brand">Personal y Asistencia<small>Demo · datos ficticios</small></div>
+    {% for n in nav %}<a href="{{ n.url }}" class="{% if n.activo %}on{% endif %}">{{ n.label }}</a>{% endfor %}
+    <div class="side-foot">
+      {{ user.get_full_name|default:user.username }} · {% if es_rh %}RH{% else %}Supervisor{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="linkbtn">Salir</button></form>
+      {% if user.is_staff %}<a href="/admin/" class="small">Catálogos (admin)</a>{% endif %}
+    </div>
+  </nav>
+  <main>
+    <div class="head">
+      <div>
+        <div class="k">{% now "l j \d\e F \d\e Y · H:i" %}</div>
+        <h1>{{ titulo }}</h1>
+      </div>
+      <div class="actions no-print">{% block acciones %}{% endblock %}</div>
+    </div>
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

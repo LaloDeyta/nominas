@@ -1,0 +1,59 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block head %}{% include "personal/_leaflet.html" %}{% endblock %}
+{% block contenido %}
+<h2 style="margin:0">Checadas por autorizar ({{ tarjetas|length }})</h2>
+{% for t in tarjetas %}{% with c=t.c %}
+<div class="card tarjeta">
+  <div class="stack">
+    <div class="row between wrap"><div class="row"><span class="avatar">{{ c.empleado.iniciales }}</span><div><b>{{ c.empleado.nombre_completo }}</b> <span class="mono k">{{ c.empleado.numero }}</span><div class="k">{{ c.get_tipo_display }} · {{ c.ocurrida_en|date:"D d/m/Y H:i" }} · {{ c.get_canal_display }}</div></div></div>
+      <div>{% for m in t.motivos %}<span class="badge warn">{{ m }}</span> {% endfor %}{% if t.antiguedad_h >= 48 %}<span class="badge bad">+48 h: escala a RH</span>{% endif %}</div></div>
+    <div class="row wrap" style="gap:18px">
+      {% if c.foto %}<div><div class="k">Selfie</div><img class="foto" src="{{ c.foto.url }}" alt="Selfie"></div>{% endif %}
+      <div class="small stack" style="gap:4px">
+        {% if t.destino %}<div>Sitio asignado: <b>{{ t.destino }}</b> (radio {{ t.destino.radio_m }} m)</div>{% endif %}
+        {% if c.distancia_m is not None %}<div>Distancia: <b>{{ c.distancia_m|floatformat:0 }} m</b> · precisión GPS ±{{ c.precision_m|floatformat:0 }} m</div>{% endif %}
+        {% if c.reloj %}<div>Reloj {{ c.reloj.numero_serie }} · hora reloj {{ c.hora_reloj|date:"H:i:s" }} · recibida {{ c.hora_servidor|date:"H:i:s" }}</div>{% endif %}
+        {% if c.motivo_empleado %}<div>Motivo del empleado: <i>“{{ c.motivo_empleado }}”</i></div>{% endif %}
+        <div>Validaciones: {% for k, v in c.validaciones.items %}{% if k != "motivos" %}<span class="mono">{{ k }}={{ v }}</span> {% endif %}{% endfor %}</div>
+        <div>Últimas checadas: {% for p in t.previas %}<span class="badge {{ p.estatus|estatus_clase }}">{{ p.ocurrida_en|date:"d/m H:i" }}</span> {% empty %}ninguna{% endfor %}</div>
+      </div>
+    </div>
+    <form method="post" action="{% url 'decidir_checada' c.pk %}" class="row wrap">{% csrf_token %}
+      <input type="text" name="comentario" placeholder="Comentario (obligatorio para rechazar)" style="flex:1;min-width:220px">
+      <button class="btn btn-p" name="decision" value="APROBADA">Aprobar</button><button class="btn btn-bad" name="decision" value="RECHAZADA">Rechazar</button>
+    </form>
+  </div>
+  {% if c.lat %}<div class="mini-mapa" data-lat="{{ c.lat }}" data-lng="{{ c.lng }}" {% if t.destino %}data-clat="{{ t.destino.lat }}" data-clng="{{ t.destino.lng }}" data-r="{{ t.destino.radio_m }}"{% endif %}></div>{% endif %}
+</div>
+{% endwith %}{% empty %}<div class="card k">No hay checadas pendientes.</div>{% endfor %}
+
+<div class="grid2">
+<div class="card"><h2>Horas extra por autorizar ({{ extras|length }})</h2>
+  <p class="small">Se pagan las horas aprobadas y respaldadas por checadas (la menor de las dos). Máximo 4 h extra por día.</p>
+  {% for s in extras %}<form method="post" action="{% url 'decidir_horas_extra' s.pk %}" class="stack" style="border-top:1px solid var(--line2);padding-top:10px;margin-top:10px">{% csrf_token %}
+    <div><b>{{ s.empleado.nombre_completo }}</b> · {{ s.fecha|date:"D d/m/Y" }} · solicita <b>{{ s.horas_solicitadas }} h</b> <span class="badge">{{ s.get_origen_display }}</span><div class="small">{{ s.motivo }}</div></div>
+    <div class="row wrap"><label style="width:110px">Horas a aprobar<input type="number" step="0.25" min="0" max="4" name="horas" value="{{ s.horas_solicitadas }}"></label>
+    <input type="text" name="comentario" placeholder="Comentario" style="flex:1;min-width:160px;align-self:flex-end">
+    <button class="btn btn-p" name="decision" value="APROBADA" style="align-self:flex-end">Aprobar</button><button class="btn btn-bad" name="decision" value="RECHAZADA" style="align-self:flex-end">Rechazar</button></div>
+  </form>{% empty %}<p class="k">Sin solicitudes.</p>{% endfor %}
+</div>
+<div class="card"><h2>Vacaciones y permisos por autorizar ({{ ausencias|length }})</h2>
+  {% for a in ausencias %}<form method="post" action="{% url 'decidir_ausencia' a.pk %}" class="row between wrap" style="border-top:1px solid var(--line2);padding:10px 0">{% csrf_token %}
+    <div><b>{{ a.empleado.nombre_completo }}</b> · {{ a.get_tipo_display }}<div class="small">{{ a.fecha_inicio|date:"d/m/Y" }} al {{ a.fecha_fin|date:"d/m/Y" }} · {{ a.dias_laborales }} días laborales {% if a.motivo %}· {{ a.motivo }}{% endif %}</div></div>
+    <div class="row"><button class="btn btn-p btn-sm" name="decision" value="APROBADA">Aprobar</button><button class="btn btn-bad btn-sm" name="decision" value="RECHAZADA">Rechazar</button></div>
+  </form>{% empty %}<p class="k">Sin solicitudes.</p>{% endfor %}
+</div>
+</div>
+<div class="card"><h2>Decisiones recientes</h2><table class="tbl"><tr><th>Fecha</th><th>Empleado</th><th>Checada</th><th>Decisión</th><th>Comentario</th><th>Por</th></tr>
+{% for r in decididas %}<tr><td>{{ r.decidido_en|date:"d/m H:i" }}</td><td>{{ r.checada.empleado.nombre_completo }}</td><td>{{ r.checada.get_tipo_display }} {{ r.checada.ocurrida_en|date:"d/m H:i" }}</td><td><span class="badge {{ r.decision|estatus_clase }}">{{ r.get_decision_display }}</span></td><td>{{ r.comentario }}</td><td>{{ r.revisado_por }}</td></tr>{% empty %}<tr><td colspan="6" class="k">Sin decisiones aún</td></tr>{% endfor %}</table></div>
+{% endblock %}
+{% block scripts %}<script>
+document.querySelectorAll('.mini-mapa').forEach(el => {
+  const p = [+el.dataset.lat, +el.dataset.lng];
+  const m = L.map(el, {zoomControl: false, attributionControl: false}).setView(p, 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);
+  const g = [L.circleMarker(p, {radius: 7, color: '#fff', weight: 2, fillColor: '#B45309', fillOpacity: 1}).addTo(m)];
+  if (el.dataset.clat) g.push(L.circle([+el.dataset.clat, +el.dataset.clng], {radius: +el.dataset.r, color: '#1D4E89', weight: 1, fillOpacity: .1}).addTo(m));
+  m.fitBounds(L.featureGroup(g).getBounds().pad(0.3));
+});
+</script>{% endblock %}
