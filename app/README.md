@@ -25,9 +25,31 @@ Abre http://localhost:8000 y entra con:
 
 La contraseña es la que pusiste en `--password` (si no pones nada, `cargar_demo` usa `demo1234`; solo para tu computadora). El PIN de kiosco de todos los empleados de la demo es `1234`.
 
-Con Docker: `docker build -t personal-demo app && docker run -p 8000:8000 -e DEMO_PASSWORD=elige-una-clave personal-demo`.
+Con Docker: `docker build -t personal-demo app && docker run -p 8000:8000 -e DEMO_PASSWORD=elige-una-clave personal-demo`. Para un entorno igual al del VPS (PostgreSQL, gunicorn y respaldos) ver [deploy/README.md](../deploy/README.md).
 
 `cargar_demo` borra la base y genera 50 empleados (35 de sucursal y 15 de campo), unas 3,500 checadas desde el inicio de la quincena anterior hasta hoy, ausencias, horas extra y tres periodos quincenales. Puedes volver a correrlo cuando quieras empezar de cero.
+
+## Pruebas automáticas
+
+Corren solas en GitHub Actions con cada cambio (`.github/workflows/pruebas.yml`). Para correrlas en tu computadora:
+
+```bash
+pip install -r requirements-dev.txt
+python manage.py test personal                         # 62 pruebas de Django (SQLite)
+DATABASE_URL=postgres://usuario:clave@localhost/base python manage.py test personal   # las mismas en PostgreSQL
+
+# Navegador (Playwright): necesita la demo corriendo con la misma contraseña
+python -m playwright install chromium
+python manage.py cargar_demo --password prueba-e2e-123 && python manage.py runserver &
+E2E_PASSWORD=prueba-e2e-123 pytest --base-url http://localhost:8000        # agrega --headed para ver el navegador
+```
+
+| Nivel | Dónde | Qué cubre |
+| --- | --- | --- |
+| Reglas de negocio | `personal/tests.py` | ID automático, importación, ADMS, geocerca, LFT, horas extra, prenómina y Excel CONTPAQi |
+| Vistas y permisos | `personal/tests_vistas.py` | Cada pantalla para RH y supervisor, permisos, kiosco, WhatsApp, autorizaciones, prenómina, datos basura, `cargar_demo` |
+| Navegador | `e2e/test_recorrido.py` | Entrar, alta y edición, importación CSV, checadas y exportación, mapa, reloj ADMS y PIN sin asignar, kiosco con webcam, WhatsApp con geocerca y autorización, vacaciones, reporte imprimible, prenómina y Excel |
+| Infraestructura | `deploy/pruebas_humo.sh` | Docker Compose con PostgreSQL: arranque, estáticos, migraciones, `check --deploy`, respaldo y restauración |
 
 ## Qué probar
 

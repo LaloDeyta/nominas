@@ -108,6 +108,16 @@ class PeriodoForm(forms.ModelForm):
         fields = ["ejercicio", "numero", "fecha_inicio", "fecha_fin"]
         widgets = {"fecha_inicio": Fecha(), "fecha_fin": Fecha()}
 
+    def clean(self):
+        d = super().clean()
+        # "tipo" no está en el formulario, así que Django no revisa solo la llave única (ejercicio, número, tipo)
+        if d.get("ejercicio") and d.get("numero") and PeriodoNomina.objects.filter(
+                ejercicio=d["ejercicio"], numero=d["numero"], tipo=self.instance.tipo).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(f"Ya existe el periodo {d['numero']:02d} de {d['ejercicio']}")
+        if d.get("fecha_inicio") and d.get("fecha_fin") and d["fecha_fin"] < d["fecha_inicio"]:
+            self.add_error("fecha_fin", "Debe ser posterior al inicio")
+        return d
+
 
 class RelojArchivoForm(forms.Form):
     archivo = forms.FileField(label="Archivo attlog.dat del reloj (USB)")

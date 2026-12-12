@@ -2,5 +2,5 @@
 {% block contenido %}
 <div class="card"><table class="tbl"><tr><th>Periodo</th><th>Del</th><th>Al</th><th>Estatus</th><th class="num">Empleados calculados</th></tr>
 {% for p in periodos %}<tr><td><a href="{% url 'periodo_detalle' p.pk %}">N {{ p.numero|stringformat:"02d" }} {{ p.tipo }} Quincenal {{ p.ejercicio }}</a></td><td>{{ p.fecha_inicio|date:"d/m/Y" }}</td><td>{{ p.fecha_fin|date:"d/m/Y" }}</td><td><span class="badge {% if p.estatus == 'ABIERTO' %}warn{% else %}ok{% endif %}">{{ p.get_estatus_display }}</span></td><td class="num">{{ p.n }}</td></tr>{% endfor %}</table></div>
-<form method="post" class="card stack">{% csrf_token %}<h2>Nuevo periodo quincenal</h2><div class="form-grid">{% for f in form %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}</div><div><button class="btn btn-p">Crear</button></div></form>
+<form method="post" class="card stack">{% csrf_token %}<h2>Nuevo periodo quincenal</h2>{{ form.non_field_errors }}<div class="form-grid">{% for f in form %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endfor %}</div><div><button class="btn btn-p">Crear</button></div></form>
 {% endblock %}

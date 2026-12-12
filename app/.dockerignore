@@ -1,4 +1,10 @@
+.venv
+venv
+__pycache__
+*.pyc
 demo.sqlite3
-media/
-staticfiles/
-__pycache__/
+media
+staticfiles
+e2e
+pytest.ini
+.pytest_cache
