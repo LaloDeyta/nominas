@@ -58,7 +58,7 @@ jobs:
       - name: Los modelos coinciden con las migraciones
         run: python manage.py makemigrations --check --dry-run
       - name: Pruebas de Django
-        run: coverage run --source=personal,config manage.py test personal -v 2
+        run: coverage run --source=personal,contabilidad,tesoreria,config manage.py test personal tesoreria -v 2
       - name: Cobertura
         run: coverage report --skip-empty --sort=cover | tee -a "$GITHUB_STEP_SUMMARY"
 

@@ -27,6 +27,8 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     "personal",
+    "contabilidad",
+    "tesoreria",
 ]
 
 MIDDLEWARE = [
