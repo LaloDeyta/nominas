@@ -1,0 +1,57 @@
+{# Diseño base de los formatos ZD. Lleva el logo de la EMPRESA que usa el sistema, nunca el de Zada. #}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>{{ titulo }} {{ folio }}</title>
+<style>
+@page {
+  size: {{ tamano|default:"letter" }}; margin: 24mm 14mm 20mm 14mm;
+  @top-left { content: element(encabezado); width: 100%; }
+  @bottom-left { content: "{{ plantilla.codigo_formato }} v{{ plantilla.version }} · Verificación {{ codigo_verificacion }}"; font: 7.5pt {{ fuente|safe }}; color: {{ paleta.gris }}; }
+  @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt {{ fuente|safe }}; color: {{ paleta.gris }}; }
+}
+* { box-sizing: border-box; }
+body { font: 9pt/1.4 {{ fuente|safe }}; color: {{ paleta.tinta }}; margin: 0; }
+.franja { position: fixed; top: -24mm; left: -14mm; right: -14mm; height: 3.2mm; background: {{ familia.acento }}; }
+header { position: running(encabezado); display: flex; align-items: center; gap: 4mm; padding-top: 6mm; }
+.logo { height: 13mm; max-width: 40mm; object-fit: contain; }
+.logo-texto { height: 13mm; min-width: 13mm; padding: 0 3mm; border-radius: 2mm; background: {{ familia.suave }}; color: {{ color_empresa }}; font-weight: 700; font-size: 13pt; display: flex; align-items: center; }
+.emisor { flex: 1; line-height: 1.3; }
+.emisor b { font-size: 10pt; color: {{ color_empresa }}; }
+.emisor span { display: block; color: {{ paleta.gris }}; font-size: 7.5pt; }
+.doc { text-align: right; }
+.doc .familia { font-size: 7pt; letter-spacing: .08em; text-transform: uppercase; color: {{ paleta.gris }}; }
+.doc h1 { margin: 0; font-size: 13pt; color: {{ paleta.tinta }}; }
+.doc .codigo { display: inline-block; margin-top: 1mm; padding: .4mm 2mm; border: .3mm solid {{ familia.acento }}; border-radius: 1mm; font-size: 7.5pt; font-weight: 600; }
+.meta { display: flex; gap: 3mm; margin: 2mm 0 5mm; }
+.meta div { flex: 1; background: {{ familia.suave }}; border-radius: 1.5mm; padding: 2mm 3mm; }
+.meta small { display: block; color: {{ paleta.gris }}; font-size: 7pt; text-transform: uppercase; letter-spacing: .05em; }
+.meta b { font-size: 10pt; }
+h2 { font-size: 9.5pt; margin: 5mm 0 2mm; color: {{ paleta.tinta }}; }
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-size: 7.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: {{ paleta.tinta }};
+     background: {{ familia.suave }}; border-bottom: .5mm solid {{ familia.acento }}; padding: 1.8mm 2mm; }
+td { padding: 1.6mm 2mm; border-bottom: .2mm solid {{ paleta.linea }}; vertical-align: top; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mono { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; }
+.quieto { color: {{ paleta.gris }}; font-size: 7.5pt; }
+tr.total td { font-weight: 700; border-top: .4mm solid {{ paleta.tinta }}; border-bottom: none; }
+.sello { display: inline-block; padding: 1mm 3mm; border-radius: 4mm; font-weight: 600; font-size: 8pt; }
+.sello.ok { background: #E6F4EA; color: #1E6B34; } .sello.mal { background: #FDECEA; color: #B42318; }
+.firmas { display: flex; gap: 8mm; margin-top: 16mm; page-break-inside: avoid; }
+.firmas div { flex: 1; border-top: .3mm solid {{ paleta.tinta }}; padding-top: 1.5mm; text-align: center; font-size: 8pt; }
+.firmas small { display: block; color: {{ paleta.gris }}; }
+.verificacion { display: flex; gap: 3mm; align-items: center; margin-top: 8mm; font-size: 7.5pt; color: {{ paleta.gris }}; page-break-inside: avoid; }
+.verificacion svg { width: 18mm; height: 18mm; }
+.verificacion b { color: {{ paleta.tinta }}; font-size: 9pt; letter-spacing: .1em; }
+</style></head>
+<body>
+<div class="franja"></div>
+<header>
+  {% if logo_uri %}<img class="logo" src="{{ logo_uri }}" alt="{{ empresa.razon_social }}">{% else %}<div class="logo-texto">{{ iniciales }}</div>{% endif %}
+  <div class="emisor"><b>{{ empresa.razon_social }}</b>
+    <span>RFC {{ empresa.rfc }}{% if empresa.regimen_fiscal %} · Régimen {{ empresa.regimen_fiscal }}{% endif %}{% if empresa.codigo_postal %} · C.P. {{ empresa.codigo_postal }}{% endif %}</span></div>
+  <div class="doc"><div class="familia">{{ familia.nombre }}</div><h1>{{ titulo }}</h1><span class="codigo">{{ plantilla.codigo_formato }} · Folio {{ folio }}</span></div>
+</header>
+{% block contenido %}{% endblock %}
+<div class="verificacion">{{ qr_svg|safe }}<div>Código de verificación<br><b>{{ codigo_verificacion }}</b><br>Generado el {{ generado_en|date:"d/m/Y H:i" }}{% if generado_por %} por {{ generado_por }}{% endif %}. Consulte su autenticidad en el sistema con este código.</div></div>
+</body></html>

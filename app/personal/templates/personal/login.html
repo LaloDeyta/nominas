@@ -1,7 +1,8 @@
 {% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Entrar · Personal y Asistencia</title><link rel="stylesheet" href="{% static 'personal/app.css' %}"></head>
+<title>Entrar · Zada ERP</title><link rel="stylesheet" href="{% static 'personal/app.css' %}"></head>
 <body style="display:flex;align-items:center;justify-content:center;min-height:100vh">
 <form method="post" class="card stack" style="width:360px">{% csrf_token %}
+  <img src="{% static 'personal/zada-logo.jpg' %}" alt="Zada ERP" style="width:96px;height:96px;align-self:center">
   <div><h1 style="font-size:20px">Personal y Asistencia</h1><div class="k">Demo con datos ficticios</div></div>
   {% if form.errors %}<div class="msg error">Usuario o contraseña incorrectos</div>{% endif %}
   <label>Usuario <input type="text" name="username" autofocus required></label>
