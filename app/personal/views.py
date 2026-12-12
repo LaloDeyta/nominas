@@ -14,6 +14,7 @@ from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from openpyxl import Workbook
@@ -46,6 +47,19 @@ def _rango_dia(fecha):
 def _periodo_actual():
     hoy = _hoy()
     return PeriodoNomina.objects.filter(fecha_inicio__lte=hoy, fecha_fin__gte=hoy).first() or PeriodoNomina.objects.first()
+
+
+def _entero_param(request, nombre):
+    """Entero de la URL o None si viene vacío o con basura (evita error 500 con ?periodo=abc)."""
+    try:
+        return int(request.GET.get(nombre, ""))
+    except ValueError:
+        return None
+
+
+def _entero_post(request, nombre):
+    v = request.POST.get(nombre, "")
+    return int(v) if v.isdigit() else None
 
 
 def _fecha_param(request, nombre, defecto):
@@ -332,6 +346,8 @@ def decidir_checada(request, pk):
 def decidir_horas_extra(request, pk):
     s = get_object_or_404(SolicitudHorasExtra, pk=pk, empleado__in=empleados_visibles(request.user), estatus="PENDIENTE")
     decision = request.POST.get("decision")
+    if decision not in ("APROBADA", "RECHAZADA"):
+        return HttpResponseBadRequest("Decisión inválida")
     s.comentario = request.POST.get("comentario", "").strip()
     if decision == "RECHAZADA" and not s.comentario:
         messages.error(request, "Para rechazar escribe el motivo.")
@@ -356,6 +372,8 @@ def decidir_horas_extra(request, pk):
 def decidir_ausencia(request, pk):
     a = get_object_or_404(Ausencia, pk=pk, empleado__in=empleados_visibles(request.user), estatus="PENDIENTE")
     decision = request.POST.get("decision")
+    if decision not in ("APROBADA", "RECHAZADA"):
+        return HttpResponseBadRequest("Decisión inválida")
     if decision == "APROBADA" and a.tipo == "VAC":
         s = vacaciones.saldo(a.empleado)
         if a.dias_laborales() > s.saldo:
@@ -364,7 +382,10 @@ def decidir_ausencia(request, pk):
     a.estatus, a.decidido_por = decision, request.user
     a.save()
     messages.success(request, f"{a.get_tipo_display()} de {a.empleado.nombre_completo}: {decision.lower()}")
-    return redirect(request.POST.get("volver") or "autorizaciones")
+    volver = request.POST.get("volver", "")
+    if not url_has_allowed_host_and_scheme(volver, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        volver = ""
+    return redirect(volver or "autorizaciones")
 
 
 # ------------------------------------------------------------------ Vacaciones
@@ -411,20 +432,27 @@ def relojes(request):
         accion = request.POST.get("accion")
         if accion == "usb":
             form = RelojArchivoForm(request.POST, request.FILES)
-            reloj = get_object_or_404(RelojZK, pk=request.POST.get("reloj"))
+            reloj = get_object_or_404(RelojZK, pk=_entero_post(request, "reloj"))
             if form.is_valid():
                 texto = form.cleaned_data["archivo"].read().decode("utf-8", "ignore")
                 resumen = checado.procesar_lineas_reloj(reloj, texto)
         elif accion == "simular":
-            reloj = get_object_or_404(RelojZK, pk=request.POST.get("reloj"))
-            emp = Empleado.objects.filter(pk=request.POST.get("empleado")).first()
-            pin = emp.pin_reloj if emp else request.POST.get("pin")
+            reloj = get_object_or_404(RelojZK, pk=_entero_post(request, "reloj"))
+            emp = Empleado.objects.filter(pk=_entero_post(request, "empleado")).first()
+            pin = emp.pin_reloj if emp else request.POST.get("pin", "").strip()
+            if not str(pin or "").isdigit():
+                messages.error(request, "Ese empleado no tiene PIN de reloj; captura uno o lígalo primero")
+                return redirect("relojes")
             hora = timezone.localtime().strftime("%Y-%m-%d %H:%M:%S")
             resumen = checado.procesar_lineas_reloj(reloj, f"{pin}\t{hora}\t0\t1\t0\t0")
         elif accion == "ligar":
-            emp = get_object_or_404(Empleado, pk=request.POST.get("empleado"))
-            pin = request.POST.get("pin")
-            if emp.pin_reloj and str(emp.pin_reloj) != pin:
+            emp = get_object_or_404(Empleado, pk=_entero_post(request, "empleado"))
+            pin = request.POST.get("pin", "").strip()
+            if not pin.isdigit() or len(pin) > 9:
+                messages.error(request, "El PIN del reloj debe ser numérico (hasta 9 dígitos)")
+            elif Empleado.objects.filter(pin_reloj=int(pin)).exclude(pk=emp.pk).exists():
+                messages.error(request, f"El PIN {pin} ya pertenece a otro empleado")
+            elif emp.pin_reloj and str(emp.pin_reloj) != pin:
                 messages.error(request, f"{emp.numero} ya tiene el PIN {emp.pin_reloj}")
             else:
                 emp.pin_reloj = int(pin)
@@ -522,7 +550,9 @@ def captura(request, token):
             datos = json.loads(request.body)
             lat, lng = float(datos["lat"]), float(datos["lng"])
             precision = float(datos["precision"]) if datos.get("precision") is not None else None
-        except (ValueError, KeyError, TypeError):
+            if not (-90 <= lat <= 90 and -180 <= lng <= 180) or (precision is not None and not 0 <= precision < 1e6):
+                raise ValueError("fuera de rango")  # también descarta NaN e infinito
+        except (ValueError, KeyError, TypeError, AttributeError):
             return JsonResponse({"ok": False, "error": "Ubicación inválida"}, status=400)
         try:
             c = checado.registrar_checada_campo(enlace, lat, lng, precision, datos.get("foto"), datos.get("motivo", ""))
@@ -579,9 +609,13 @@ def kiosco(request):
             error = "ID o PIN incorrecto"
         else:
             request.session[clave_int] = 0
-            tipo = request.POST.get("tipo") or checado.siguiente_tipo(emp, timezone.now())[0]
-            c = checado.registrar_checada_kiosco(k, emp, tipo, request.POST.get("foto"))
-            resultado = c
+            tipo = request.POST.get("tipo")
+            if tipo not in dict(Checada.TIPOS):
+                tipo = checado.siguiente_tipo(emp, timezone.now())[0]
+            try:
+                resultado = checado.registrar_checada_kiosco(k, emp, tipo, request.POST.get("foto"))
+            except ValueError as e:
+                error = str(e)
     return render(request, "personal/kiosco.html", {"k": k, "resultado": resultado, "error": error,
                                                     "tipos": Checada.TIPOS})
 
@@ -603,16 +637,16 @@ def kiosco_registrar(request):
 @login_required
 def reporte_asistencia(request):
     periodo = None
-    if request.GET.get("periodo"):
-        periodo = PeriodoNomina.objects.filter(pk=request.GET["periodo"]).first()
+    if _entero_param(request, "periodo"):
+        periodo = PeriodoNomina.objects.filter(pk=_entero_param(request, "periodo")).first()
     periodo = periodo or _periodo_actual()
     desde = _fecha_param(request, "desde", periodo.fecha_inicio if periodo else _hoy() - timedelta(days=14))
     hasta = _fecha_param(request, "hasta", periodo.fecha_fin if periodo else _hoy())
     if (hasta - desde).days > 31:
         hasta = desde + timedelta(days=31)
     emps = empleados_visibles(request.user).filter(estatus="ACTIVO").select_related("horario", "sucursal", "sitio_campo")
-    if request.GET.get("sucursal"):
-        emps = emps.filter(sucursal_id=request.GET["sucursal"])
+    if _entero_param(request, "sucursal"):
+        emps = emps.filter(sucursal_id=_entero_param(request, "sucursal"))
     if request.GET.get("modalidad"):
         emps = emps.filter(modalidad=request.GET["modalidad"])
     filas = []

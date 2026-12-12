@@ -56,7 +56,14 @@ def procesar_lineas_reloj(reloj, texto, recibido_en=None):
             continue
         pin, fecha_txt, resto = m.group(1), m.group(2), m.group(3).split()
         fmt = "%Y-%m-%d %H:%M:%S" if fecha_txt.count(":") == 2 else "%Y-%m-%d %H:%M"
-        hora = timezone.make_aware(datetime.strptime(re.sub(r"\s+", " ", fecha_txt), fmt))
+        try:
+            hora = timezone.make_aware(datetime.strptime(re.sub(r"\s+", " ", fecha_txt), fmt))
+        except ValueError:  # fecha imposible (ej. 2026-13-45): se cuenta como inválida y sigue el lote
+            resumen["invalidas"] += 1
+            continue
+        if len(pin) > 9:  # no cabe en el PIN del reloj ni en el campo del empleado
+            resumen["invalidas"] += 1
+            continue
         estado = resto[0] if resto else ""
         verif = VERIFICACION_ZK.get(resto[1], resto[1]) if len(resto) > 1 else ""
         empleado = Empleado.objects.filter(pin_reloj=int(pin), estatus="ACTIVO").first()
@@ -131,7 +138,10 @@ def respuesta_bot(empleado, texto):
 def _guardar_foto(checada, data_url):
     if not data_url or "," not in data_url:
         return
-    contenido = base64.b64decode(data_url.split(",", 1)[1])
+    try:
+        contenido = base64.b64decode(data_url.split(",", 1)[1], validate=True)
+    except (ValueError, TypeError):
+        raise ValueError("La foto llegó dañada. Toma la selfie de nuevo.")
     checada.foto_sha256 = hashlib.sha256(contenido).hexdigest()
     checada.foto.save(f"{checada.empleado.numero}-{secrets.token_hex(4)}.jpg", ContentFile(contenido), save=False)
 

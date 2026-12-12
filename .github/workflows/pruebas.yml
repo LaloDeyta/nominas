@@ -1,0 +1,149 @@
+# Pruebas automáticas del módulo de personal.
+#  1. unitarias      → pruebas de Django en SQLite y en PostgreSQL 16, con cobertura
+#  2. navegador      → Playwright recorre cada submódulo contra la demo (runserver + SQLite)
+#  3. infraestructura → Docker Compose igual al VPS (gunicorn + PostgreSQL + respaldos): pruebas de humo
+#                       y después el mismo recorrido de Playwright encima
+# Todo usa datos ficticios y claves de un solo uso: no hay secretos en el repositorio.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, demo-django]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  unitarias:
+    name: Unitarias (${{ matrix.db }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: nominas
+          POSTGRES_PASSWORD: solo-ci
+          POSTGRES_DB: nominas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nominas" --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Usar PostgreSQL
+        if: matrix.db == 'postgres'
+        run: echo "DATABASE_URL=postgres://nominas:solo-ci@localhost:5432/nominas" >> "$GITHUB_ENV"
+      - name: Los modelos coinciden con las migraciones
+        run: python manage.py makemigrations --check --dry-run
+      - name: Pruebas de Django
+        run: coverage run --source=personal,config manage.py test personal -v 2
+      - name: Cobertura
+        run: coverage report --skip-empty --sort=cover | tee -a "$GITHUB_STEP_SUMMARY"
+
+  navegador:
+    name: Navegador (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    env:
+      E2E_PASSWORD: e2e-${{ github.run_id }}
+      DJANGO_DB_PATH: /tmp/e2e.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Demo con datos ficticios
+        run: |
+          python manage.py migrate --noinput
+          python manage.py cargar_demo --password "$E2E_PASSWORD"
+          nohup python manage.py runserver 127.0.0.1:8000 > /tmp/servidor.log 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/salud/ && break; sleep 1; done
+      - name: Recorrido de cada submódulo
+        run: pytest --base-url http://127.0.0.1:8000 --tracing retain-on-failure --screenshot only-on-failure --output /tmp/resultados
+      - name: Bitácora del servidor
+        if: always()
+        run: cat /tmp/servidor.log
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-demo
+          path: /tmp/resultados
+          retention-days: 7
+
+  infraestructura:
+    name: Infraestructura (Docker Compose + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2E_PASSWORD: humo-${{ github.run_id }}
+      COMPOSE_PROJECT_NAME: nominas_humo
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas de humo (arranque, migraciones, estáticos, check --deploy, respaldo/restauración, reinicio)
+        run: CONSERVAR=1 ./deploy/pruebas_humo.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: app/requirements*.txt
+      - run: pip install -r app/requirements-dev.txt && python -m playwright install --with-deps chromium
+      - name: Recorrido de Playwright sobre gunicorn + PostgreSQL (DEBUG apagado)
+        working-directory: app
+        run: pytest --base-url http://127.0.0.1:18000 --tracing retain-on-failure --screenshot only-on-failure --output /tmp/resultados
+      - name: Sin errores 500 en la bitácora
+        run: |
+          if docker compose -f deploy/docker-compose.yml logs web | grep -E 'Internal Server Error|" 50[0-9] '; then
+            echo "::error::La aplicación respondió con errores 500"; exit 1
+          fi
+        env:
+          POSTGRES_PASSWORD: no-se-usa
+          DJANGO_SECRET_KEY: no-se-usa
+      - name: Bitácoras
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml logs --no-color > /tmp/compose.log 2>&1 || true
+        env:
+          POSTGRES_PASSWORD: no-se-usa
+          DJANGO_SECRET_KEY: no-se-usa
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: infraestructura
+          path: |
+            /tmp/compose.log
+            /tmp/resultados
+          retention-days: 7
+      - name: Bajar el entorno
+        if: always()
+        run: docker compose -f deploy/docker-compose.yml down -v
+        env:
+          POSTGRES_PASSWORD: no-se-usa
+          DJANGO_SECRET_KEY: no-se-usa
