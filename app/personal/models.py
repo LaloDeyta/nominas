@@ -135,6 +135,8 @@ class SecuenciaID(models.Model):
 class Empleado(models.Model):
     MODALIDADES = [("SUCURSAL", "Sucursal"), ("CAMPO", "Campo (WhatsApp)"), ("MIXTO", "Mixto")]
     ESTATUS = [("ACTIVO", "Activo"), ("BAJA", "Baja")]
+    ESQUEMAS = [("SEMANAL", "Semanal"), ("QUINCENAL", "Quincenal")]
+    TIPO_MONTO = [("PORCENTAJE", "Porcentaje"), ("MONTO", "Monto fijo")]
 
     numero = models.CharField("ID de empleado", max_length=20, unique=True, editable=False)
     nombre = models.CharField(max_length=80)
@@ -158,6 +160,17 @@ class Empleado(models.Model):
     supervisor = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="equipo")
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     salario_diario = models.DecimalField(max_digits=10, decimal_places=2)
+    # Parámetros de nómina. CONTPAQi calcula ISR e IMSS oficiales: aquí solo son referencia para revisar.
+    sdi = models.DecimalField("Salario diario integrado (SDI)", max_digits=10, decimal_places=2, null=True, blank=True)
+    esquema_pago = models.CharField("Esquema de pago", max_length=10, choices=ESQUEMAS, default="QUINCENAL")
+    isr_tipo = models.CharField("Retención ISR (tipo)", max_length=10, choices=TIPO_MONTO, blank=True)
+    isr_valor = models.DecimalField("Retención ISR de referencia", max_digits=10, decimal_places=2, null=True, blank=True,
+                                    help_text="Porcentaje o monto por periodo de pago. Referencia: el oficial lo calcula CONTPAQi")
+    imss_cuota = models.DecimalField("Cuota obrera IMSS de referencia", max_digits=10, decimal_places=2, null=True, blank=True,
+                                     help_text="Monto por periodo de pago. Referencia: el oficial lo calcula CONTPAQi")
+    caja_ahorro_tipo = models.CharField("Caja de ahorro (tipo)", max_length=10, choices=TIPO_MONTO, blank=True)
+    caja_ahorro_valor = models.DecimalField("Aportación a caja de ahorro", max_digits=10, decimal_places=2, null=True,
+                                            blank=True, help_text="Porcentaje del sueldo o monto por periodo de pago")
     fecha_ingreso = models.DateField()
     fecha_antiguedad = models.DateField(null=True, blank=True,
                                         help_text="Si difiere del ingreso (recontratación o sustitución patronal)")
@@ -193,6 +206,26 @@ class Empleado(models.Model):
                                                    "salario_diario": str(self.salario_diario)})
             return
         super().save(*args, **kwargs)
+
+
+class Prestamo(models.Model):
+    """Préstamo al empleado. El descuento de cada periodo se propone en la prenómina (sin pasar del saldo)."""
+    ESTATUS = [("ACTIVO", "Vigente"), ("LIQUIDADO", "Liquidado"), ("CANCELADO", "Cancelado")]
+    empleado = models.ForeignKey(Empleado, on_delete=models.PROTECT, related_name="prestamos")
+    concepto = models.CharField(max_length=80, default="Préstamo personal")
+    monto_original = models.DecimalField(max_digits=10, decimal_places=2)
+    saldo = models.DecimalField("Saldo pendiente", max_digits=10, decimal_places=2)
+    descuento_periodo = models.DecimalField("Descuento por periodo", max_digits=10, decimal_places=2)
+    fecha_otorgado = models.DateField(null=True, blank=True)
+    estatus = models.CharField(max_length=10, choices=ESTATUS, default="ACTIVO")
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "préstamo"
+        ordering = ["empleado__numero", "-creado_en"]
+
+    def __str__(self):
+        return f"{self.empleado.numero} {self.concepto} saldo ${self.saldo}"
 
 
 class Movimiento(models.Model):
@@ -454,6 +487,7 @@ class Prenomina(models.Model):
     descansos_laborados = models.PositiveIntegerField(default=0)
     festivos_laborados = models.PositiveIntegerField(default=0)
     total_percepciones = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_deducciones = models.DecimalField("Deducciones de referencia", max_digits=12, decimal_places=2, default=0)
     calculado_en = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -463,6 +497,7 @@ class Prenomina(models.Model):
 
 class PrenominaLinea(models.Model):
     prenomina = models.ForeignKey(Prenomina, on_delete=models.CASCADE, related_name="lineas")
+    tipo = models.CharField(max_length=1, choices=[("P", "Percepción"), ("D", "Deducción")], default="P")
     concepto = models.CharField(max_length=40)
     detalle = models.CharField(max_length=120, blank=True)
     cantidad = models.DecimalField(max_digits=8, decimal_places=3, default=0)

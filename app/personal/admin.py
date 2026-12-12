@@ -43,3 +43,10 @@ for modelo in (m.Sucursal, m.SitioCampo, m.Departamento, m.Puesto, m.Horario, m.
                m.RelojZK, m.PeriodoNomina, m.Ausencia, m.SolicitudHorasExtra, m.KioscoRegistrado, m.Movimiento,
                m.LoteImportacion, m.Revision):
     admin.site.register(modelo)
+
+
+@admin.register(m.Prestamo)
+class PrestamoAdmin(admin.ModelAdmin):
+    list_display = ("empleado", "concepto", "monto_original", "saldo", "descuento_periodo", "estatus")
+    list_filter = ("estatus",)
+    search_fields = ("empleado__numero", "empleado__nombre", "empleado__apellidos")

@@ -88,24 +88,63 @@ def calcular_empleado(periodo, emp, dias):
         lineas.append(("Prima vacacional", f"{len(vac)} días × ${sd} × 25%", len(vac), "días",
                        sd * P.PRIMA_VACACIONAL * len(vac), _fechas(vac)))
     total = sum((_q(l[4]) for l in lineas), Decimal(0))
+    deducciones = deducciones_referencia(periodo, emp, total, dias_pago)
+    total_ded = sum((_q(l[4]) for l in deducciones), Decimal(0))
 
     pre, _ = Prenomina.objects.update_or_create(periodo=periodo, empleado=emp, defaults=dict(
         salario_diario=sd, dias_pago=dias_pago, faltas=len(faltas), dias_vacaciones=len(vac),
         dias_incapacidad=len(inc), dias_permiso_sin_goce=len(psg), retardos=len(retardos),
         horas_extra_dobles=dobles, horas_extra_triples=triples, domingos=len(domingos),
-        descansos_laborados=len(desc_lab), festivos_laborados=len(fest_lab), total_percepciones=total))
+        descansos_laborados=len(desc_lab), festivos_laborados=len(fest_lab), total_percepciones=total,
+        total_deducciones=total_ded))
     pre.lineas.all().delete()
     PrenominaLinea.objects.bulk_create([
-        PrenominaLinea(prenomina=pre, concepto=c, detalle=det, cantidad=cant, unidad=u, importe=_q(imp), origen=o[:200])
-        for c, det, cant, u, imp, o in lineas])
+        PrenominaLinea(prenomina=pre, tipo=t, concepto=c, detalle=det, cantidad=cant, unidad=u, importe=_q(imp), origen=o[:200])
+        for t, grupo in (("P", lineas), ("D", deducciones)) for c, det, cant, u, imp, o in grupo])
     return pre
+
+
+def deducciones_referencia(periodo, emp, percepciones, dias_pago=None):
+    """Deducciones para revisar contra CONTPAQi: préstamo, caja de ahorro, ISR e IMSS de referencia.
+
+    Los montos del expediente son por periodo de pago del empleado; si es semanal
+    se prorratean a los días del periodo (15 días = 2.14 semanas). El préstamo
+    nunca pasa del saldo. ISR e IMSS oficiales los calcula CONTPAQi.
+    """
+    factor = Decimal(periodo.dias) / 7 if emp.esquema_pago == "SEMANAL" else Decimal(1)
+    nota = f"Semanal × {factor:.2f} semanas" if factor != 1 else "Por quincena"
+    sueldo = emp.salario_diario * (P.DIAS_PAGO_QUINCENA if dias_pago is None else max(dias_pago, 0))
+    lineas = []
+    for pr in emp.prestamos.filter(estatus="ACTIVO", saldo__gt=0):
+        imp = min(pr.descuento_periodo * factor, pr.saldo)
+        lineas.append(("Préstamo", f"${pr.descuento_periodo} por periodo · saldo ${pr.saldo}", 1, "periodo", imp,
+                       f"{pr.concepto}. {nota}" + (" (último pago)" if imp == pr.saldo else "")))
+    if emp.caja_ahorro_valor:
+        if emp.caja_ahorro_tipo == "PORCENTAJE":
+            lineas.append(("Caja de ahorro", f"{emp.caja_ahorro_valor}% × sueldo pagado ${_q(sueldo)}", emp.caja_ahorro_valor, "%",
+                           sueldo * emp.caja_ahorro_valor / 100, "Porcentaje del sueldo del periodo"))
+        else:
+            lineas.append(("Caja de ahorro", f"${emp.caja_ahorro_valor} por periodo", 1, "periodo",
+                           emp.caja_ahorro_valor * factor, nota))
+    if emp.isr_valor:
+        if emp.isr_tipo == "PORCENTAJE":
+            lineas.append(("ISR (referencia)", f"{emp.isr_valor}% × percepciones ${percepciones}", emp.isr_valor, "%",
+                           percepciones * emp.isr_valor / 100, "Referencia: el ISR oficial lo calcula CONTPAQi"))
+        else:
+            lineas.append(("ISR (referencia)", f"${emp.isr_valor} por periodo", 1, "periodo", emp.isr_valor * factor,
+                           f"{nota}. Referencia: el ISR oficial lo calcula CONTPAQi"))
+    if emp.imss_cuota:
+        lineas.append(("IMSS cuota obrera (referencia)", f"${emp.imss_cuota} por periodo", 1, "periodo",
+                       emp.imss_cuota * factor, f"{nota}. Referencia: la cuota oficial la calcula CONTPAQi"))
+    return lineas
 
 
 def calcular_periodo(periodo, hoy=None):
     """Recalcula la prenómina de todos los empleados activos del periodo."""
     hoy = hoy or timezone.localdate()
     inicio, fin = periodo.fecha_inicio, periodo.fecha_fin
-    empleados = list(Empleado.objects.filter(estatus="ACTIVO", fecha_ingreso__lte=fin).select_related("horario"))
+    empleados = list(Empleado.objects.filter(estatus="ACTIVO", fecha_ingreso__lte=fin).select_related("horario")
+                     .prefetch_related("prestamos"))
     ini_dt = timezone.make_aware(datetime.combine(inicio, datetime.min.time()))
     fin_dt = timezone.make_aware(datetime.combine(fin + timedelta(days=1), datetime.min.time()))
     chec, aus, ext = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -132,9 +171,10 @@ CAMPOS_DYH = [  # (clave interna, atributo de Prenomina, nombre por defecto)
     ("HE_DOBLES", "horas_extra_dobles", "Horas extra dobles"), ("HE_TRIPLES", "horas_extra_triples", "Horas extra triples"),
     ("DOMINGOS", "domingos", "Domingos trabajados"),
 ]
-CAMPOS_PDO = ["Prima dominical", "Descanso laborado", "Festivo laborado", "Prima vacacional"]
+CAMPOS_PDO = ["Prima dominical", "Descanso laborado", "Festivo laborado", "Prima vacacional", "Préstamo", "Caja de ahorro"]
 CLAVE_PDO = {"Prima dominical": "PRIMA_DOMINICAL", "Descanso laborado": "DESCANSO_LABORADO",
-             "Festivo laborado": "FESTIVO_LABORADO", "Prima vacacional": "PRIMA_VACACIONAL"}
+             "Festivo laborado": "FESTIVO_LABORADO", "Prima vacacional": "PRIMA_VACACIONAL",
+             "Préstamo": "PRESTAMO", "Caja de ahorro": "CAJA_AHORRO"}
 
 
 def exportar_contpaqi(periodo):
