@@ -23,8 +23,16 @@ class EmpleadoForm(forms.ModelForm):
         model = Empleado
         fields = ["nombre", "apellidos", "fecha_nacimiento", "curp", "rfc", "nss", "telefono_whatsapp", "email",
                   "fecha_ingreso", "fecha_antiguedad", "departamento", "puesto", "sucursal", "modalidad",
-                  "sitio_campo", "horario", "supervisor", "salario_diario", "contpaqi_codigo", "pin_reloj"]
+                  "sitio_campo", "horario", "supervisor", "salario_diario", "sdi", "esquema_pago", "isr_tipo", "isr_valor",
+                  "imss_cuota", "caja_ahorro_tipo", "caja_ahorro_valor", "contpaqi_codigo", "pin_reloj"]
         widgets = {"fecha_nacimiento": Fecha(), "fecha_ingreso": Fecha(), "fecha_antiguedad": Fecha()}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields["esquema_pago"].required = False
+
+    def clean_esquema_pago(self):
+        return self.cleaned_data.get("esquema_pago") or "QUINCENAL"
 
     def clean_curp(self):
         v = self.cleaned_data["curp"].upper().strip()

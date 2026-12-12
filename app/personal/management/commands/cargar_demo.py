@@ -119,7 +119,8 @@ class Command(BaseCommand):
             ("HE_DOBLES", "DYH", "?", "Horas extra dobles", "VALOR", False), ("HE_TRIPLES", "DYH", "?", "Horas extra triples", "VALOR", False),
             ("DOMINGOS", "DYH", "?", "Domingos trabajados", "VALOR", False), ("PRIMA_DOMINICAL", "PDO", "?", "Prima dominical", "IMPORTE", False),
             ("DESCANSO_LABORADO", "PDO", "?", "Descanso laborado", "IMPORTE", False), ("FESTIVO_LABORADO", "PDO", "?", "Festivo laborado", "IMPORTE", False),
-            ("PRIMA_VACACIONAL", "PDO", "?", "Prima vacacional", "IMPORTE", False)]:
+            ("PRIMA_VACACIONAL", "PDO", "?", "Prima vacacional", "IMPORTE", False),
+            ("PRESTAMO", "PDO", "?", "Préstamo", "IMPORTE", False), ("CAJA_AHORRO", "PDO", "?", "Caja de ahorro", "IMPORTE", False)]:
             ConceptoCONTPAQi.objects.create(clave_interna=clave, archivo=arch, numero=num, nombre=nom, modo=modo, confirmado=conf)
 
         ini_prev, fin_prev, n_prev = quincena(quincena(hoy)[0] - timedelta(days=1))

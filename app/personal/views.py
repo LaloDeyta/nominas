@@ -723,4 +723,5 @@ def prenomina_empleado(request, pk):
     pre = get_object_or_404(Prenomina.objects.select_related("empleado", "periodo"), pk=pk)
     dias = jornadas(pre.empleado, pre.periodo.fecha_inicio, pre.periodo.fecha_fin)
     return render(request, "personal/prenomina_empleado.html", {"titulo": f"Prenómina de {pre.empleado.nombre_completo}",
-                                                                 "pre": pre, "dias": dias, "generado": timezone.now()})
+                                                                 "pre": pre, "dias": dias, "generado": timezone.now(),
+                                                                 "neto": pre.total_percepciones - pre.total_deducciones})

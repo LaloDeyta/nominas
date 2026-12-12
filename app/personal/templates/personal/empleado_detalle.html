@@ -13,6 +13,16 @@
   <div><div class="k">Código CONTPAQi · PIN reloj</div><span class="mono">{{ e.contpaqi_codigo|default:"—" }} · {{ e.pin_reloj|default:"—" }}</span></div>
   <div><div class="k">CURP · RFC · NSS</div><span class="mono">{{ e.curp|default:"—" }} · {{ e.rfc|default:"—" }} · {{ e.nss|default:"—" }}</span></div>
 </div>
+<div class="card"><h2>Nómina y deducciones</h2><div class="row wrap" style="gap:24px">
+  <div><div class="k">Esquema de pago</div>{{ e.get_esquema_pago_display }}</div>
+  <div><div class="k">SDI</div>{% if e.sdi %}${{ e.sdi }}{% else %}—{% endif %}</div>
+  <div><div class="k">ISR de referencia</div>{% if e.isr_valor %}{% if e.isr_tipo == "PORCENTAJE" %}{{ e.isr_valor }}%{% else %}${{ e.isr_valor }}{% endif %}{% else %}—{% endif %}</div>
+  <div><div class="k">Cuota IMSS de referencia</div>{% if e.imss_cuota is not None %}${{ e.imss_cuota }}{% else %}—{% endif %}</div>
+  <div><div class="k">Caja de ahorro</div>{% if e.caja_ahorro_valor %}{% if e.caja_ahorro_tipo == "PORCENTAJE" %}{{ e.caja_ahorro_valor }}%{% else %}${{ e.caja_ahorro_valor }}{% endif %}{% else %}—{% endif %}</div>
+</div>
+{% with prestamos=e.prestamos.all %}{% if prestamos %}<table class="tbl" style="margin-top:12px"><tr><th>Préstamo</th><th class="num">Monto</th><th class="num">Saldo</th><th class="num">Descuento por periodo</th><th>Estatus</th></tr>
+{% for p in prestamos %}<tr><td>{{ p.concepto }}</td><td class="num">{{ p.monto_original|dinero }}</td><td class="num">{{ p.saldo|dinero }}</td><td class="num">{{ p.descuento_periodo|dinero }}</td><td>{{ p.get_estatus_display }}</td></tr>{% endfor %}</table>{% endif %}{% endwith %}
+<p class="small">ISR e IMSS son referencia para revisar la prenómina; los oficiales los calcula CONTPAQi.</p></div>
 <div class="grid2">
   <div class="card"><h2>Vacaciones (art. 76 LFT)</h2>
     <div class="grid">

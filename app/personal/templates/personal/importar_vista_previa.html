@@ -16,11 +16,11 @@
   <button class="btn btn-bad" name="accion" value="cancelar">Cancelar carga</button></div>{% endif %}
 </form>
 <div class="card"><h2>Vista previa</h2><div class="scroll"><table class="tbl">
-  <tr><th>Fila</th><th>Estado</th><th>Nombre</th><th>Apellidos</th><th>CURP</th><th>RFC</th><th>NSS</th><th>Ingreso</th><th class="num">Salario</th><th>Puesto</th><th>Sucursal</th><th>Código</th><th>Detalle</th></tr>
+  <tr><th>Fila</th><th>Estado</th><th>Nombre</th><th>Apellidos</th><th>CURP</th><th>RFC</th><th>NSS</th><th>Ingreso</th><th class="num">Salario</th><th class="num">SDI</th><th>Esquema</th><th>Préstamo (saldo)</th><th>Checado</th><th>Puesto</th><th>Sucursal</th><th>Código</th><th>Detalle</th></tr>
   {% for f in lote.filas %}<tr>
     <td>{{ f.fila }}</td><td><span class="badge {% if f.estado == 'ok' %}ok{% elif f.estado == 'aviso' %}warn{% else %}bad{% endif %}">{% if f.estado == 'ok' %}Lista{% elif f.estado == 'aviso' %}Con advertencia{% else %}Con error{% endif %}</span>{% if f.empleado %}<div class="mono">{{ f.empleado }}</div>{% endif %}</td>
     <td>{{ f.datos.nombre }}</td><td>{{ f.datos.apellidos }}</td><td class="mono">{{ f.datos.curp }}</td><td class="mono">{{ f.datos.rfc }}</td><td class="mono">{{ f.datos.nss }}</td>
-    <td>{{ f.datos.fecha_ingreso }}</td><td class="num">{{ f.datos.salario_diario }}</td><td>{{ f.datos.puesto|default:"" }}</td><td>{{ f.datos.sucursal|default:"" }}</td><td class="mono">{{ f.datos.contpaqi_codigo|default:"" }}</td>
+    <td>{{ f.datos.fecha_ingreso }}</td><td class="num">{{ f.datos.salario_diario }}</td><td class="num">{{ f.datos.sdi|default:"" }}</td><td>{{ f.datos.esquema_pago|default:""|title }}</td><td class="num">{% if f.datos.prestamo %}${{ f.datos.prestamo.saldo }}{% endif %}</td><td>{{ f.datos.modalidad|default:""|title }}</td><td>{{ f.datos.puesto|default:"" }}</td><td>{{ f.datos.sucursal|default:"" }}</td><td class="mono">{{ f.datos.contpaqi_codigo|default:"" }}</td>
     <td class="small">{% for x in f.errores %}<div style="color:var(--bad)">• {{ x }}</div>{% endfor %}{% for x in f.avisos %}<div style="color:var(--warn)">• {{ x }}</div>{% endfor %}</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}
