@@ -1,11 +1,12 @@
-:root{--ink:#15191F;--muted:#5B6470;--line:#E3E6EA;--line2:#EEF0F2;--bg:#F5F6F8;--brand:#0B6E69;--brand2:#08524E;--brandbg:#E7F3F2;
+:root{--ink:#15191F;--muted:#5B6470;--line:#E3E6EA;--line2:#EEF0F2;--bg:#F5F6F8;--brand:#1A6297;--brand2:#0F3550;--brandbg:#E6F0FA;--side:#0F3550;
 --ok:#1E6B34;--okbg:#E6F4EA;--warn:#B45309;--warnbg:#FFF1DB;--bad:#B42318;--badbg:#FDECEA;--info:#1D4E89;--infobg:#E8F0FB}
 *{box-sizing:border-box}
 body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
 a{color:var(--brand)}a:hover{color:var(--brand2)}
 .layout{display:flex;min-height:100vh}
-.side{flex:0 0 220px;background:var(--ink);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+.side{flex:0 0 220px;background:var(--side);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
 .side .brand{font-weight:700;font-size:16px;padding:4px 10px 16px}
+.side .logo-zada{display:block;width:72px;height:72px;border-radius:12px;background:#fff;padding:4px;margin:0 0 10px}
 .side .brand small{display:block;font-weight:400;font-size:12px;color:#AEB6C0;margin-top:2px}
 .side a{color:#D5DAE0;text-decoration:none;padding:9px 10px;border-radius:8px;font-size:14px}
 .side a:hover{background:#232A33;color:#fff}

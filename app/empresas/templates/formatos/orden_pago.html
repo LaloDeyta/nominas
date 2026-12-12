@@ -1,0 +1,22 @@
+{% extends "formatos/base.html" %}
+{% block contenido %}
+<div class="meta">
+  <div><small>Fecha</small><b>{{ mov.fecha|date:"d/m/Y" }}</b></div>
+  <div><small>Cuenta de cargo</small><b>{{ mov.cuenta_bancaria.nombre }}</b></div>
+  <div><small>Forma de pago</small><b>{{ forma_pago }}</b></div>
+  <div><small>Importe</small><b>$ {{ mov.monto|floatformat:"2g" }}</b></div>
+</div>
+<table>
+  <tbody>
+  <tr><th style="width:40mm">Beneficiario</th><td>{{ mov.contraparte_nombre|default:"—" }}</td></tr>
+  <tr><th>RFC</th><td class="mono">{{ mov.contraparte_rfc|default:"—" }}</td></tr>
+  <tr><th>Cuenta destino</th><td class="mono">{{ clabe_enmascarada|default:"—" }}</td></tr>
+  <tr><th>Concepto</th><td>{{ mov.get_operacion_display }}{% if mov.categoria %} · {{ mov.categoria.nombre }}{% endif %}{% if mov.descripcion %}<br><span class="quieto">{{ mov.descripcion }}</span>{% endif %}</td></tr>
+  <tr><th>Referencia</th><td class="mono">{{ mov.referencia|default:"—" }}</td></tr>
+  {% if mov.comprobante %}<tr><th>CFDI</th><td class="mono">{{ mov.comprobante.uuid }}</td></tr>{% endif %}
+  <tr><th>Importe con letra</th><td><b>{{ importe_letra }}</b></td></tr>
+  {% if mov.poliza %}<tr><th>Póliza</th><td>{{ mov.poliza.get_tipo_display }} {{ mov.poliza.folio }} del {{ mov.poliza.fecha|date:"d/m/Y" }}</td></tr>{% endif %}
+  </tbody>
+</table>
+<div class="firmas"><div>Solicitó<small>{{ solicito|default:"&nbsp;" }}</small></div><div>Autorizó<small>&nbsp;</small></div><div>Recibí<small>Nombre y firma del beneficiario</small></div></div>
+{% endblock %}
