@@ -1,0 +1,35 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}<a class="btn" href="{% url 'reporte_asistencia' %}">Reporte imprimible</a><a class="btn btn-p" href="{% url 'autorizaciones' %}">Por autorizar ({{ pendientes }})</a>{% endblock %}
+{% block contenido %}
+<div class="grid">
+  <div class="card kpi"><div class="k">Presentes hoy</div><div class="n">{{ presentes }} <small>de {{ total }}</small></div></div>
+  <div class="card kpi"><div class="k">Retardos</div><div class="n" style="color:var(--warn)">{{ conteo.R }}</div></div>
+  <div class="card kpi"><div class="k">Faltas (sin checada)</div><div class="n" style="color:var(--bad)">{{ conteo.F }}</div></div>
+  <div class="card kpi"><div class="k">Vacaciones / permisos</div><div class="n">{{ conteo.VAC|add:conteo.PCG|add:conteo.PSG|add:conteo.INC }}</div></div>
+  <div class="card kpi"><div class="k">Por autorizar</div><div class="n" style="color:var(--brand)">{{ pendientes }}</div></div>
+  <div class="card kpi"><div class="k">Personal de campo</div><div class="n">{{ en_campo }}</div></div>
+</div>
+<div class="grid2">
+  <div class="card"><h2>Últimas checadas</h2>
+    <table class="tbl"><tr><th>Hora</th><th>Empleado</th><th>Tipo</th><th>Canal · lugar</th><th>Estatus</th></tr>
+    {% for c in ultimas %}<tr><td class="mono">{{ c.ocurrida_en|date:"d/m H:i" }}</td><td><a href="{% url 'empleado_detalle' c.empleado.numero %}">{{ c.empleado.nombre_completo }}</a></td>
+      <td>{{ c.get_tipo_display }}</td><td>{{ c.get_canal_display }} · {{ c.sitio|default:c.sucursal|default:"" }}{% if c.distancia_m and not c.dentro_geocerca %} <span class="badge warn">{{ c.distancia_m|floatformat:0 }} m</span>{% endif %}</td>
+      <td><span class="badge {{ c.estatus|estatus_clase }}">{{ c.get_estatus_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="5" class="k">Sin checadas</td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Relojes ZKTeco</h2>
+    <table class="tbl"><tr><th>Sucursal</th><th>Serie</th><th>Última conexión</th></tr>
+    {% for r in relojes %}<tr><td>{{ r.sucursal }}</td><td class="mono">{{ r.numero_serie }}</td><td>{% if r.ultima_conexion %}hace {{ r.ultima_conexion|timesince:ahora }}{% else %}<span class="badge bad">nunca</span>{% endif %}</td></tr>{% endfor %}</table>
+    {% if sin_asignar and es_rh %}<p class="msg warning">{{ sin_asignar }} registros de reloj con PIN sin asignar. <a href="{% url 'relojes' %}">Ligarlos</a></p>{% endif %}
+  </div>
+</div>
+<div class="card"><h2>Asistencia de hoy</h2>
+  <div class="scroll"><table class="tbl"><tr><th>ID</th><th>Empleado</th><th>Lugar</th><th>Horario</th><th>Entrada</th><th>Salida</th><th>Estado</th></tr>
+  {% for e, d in filas %}<tr><td class="mono">{{ e.numero }}</td><td><a href="{% url 'empleado_detalle' e.numero %}">{{ e.nombre_completo }}</a></td>
+    <td>{{ e.sitio_campo|default:e.sucursal|default:"" }}{% if e.modalidad == "CAMPO" %} <span class="badge">campo</span>{% endif %}</td>
+    <td class="small">{{ e.horario.hora_entrada|time:"H:i" }}–{{ e.horario.hora_salida|time:"H:i" }}</td>
+    <td class="mono">{{ d.entrada|date:"H:i"|default:"—" }}</td><td class="mono">{{ d.salida|date:"H:i"|default:"—" }}</td>
+    <td>{% if d.codigo %}<span class="badge {{ d.codigo|clase_codigo }}">{{ d.descripcion }}{% if d.minutos_retardo %} {{ d.minutos_retardo }} min{% endif %}</span>{% else %}<span class="k">Aún no entra</span>{% endif %}{% if d.pendientes %} <span class="badge warn">{{ d.pendientes }} por autorizar</span>{% endif %}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

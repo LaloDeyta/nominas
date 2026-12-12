@@ -1,0 +1,49 @@
+{% extends "formatos/base.html" %}
+{% block contenido %}
+<style>
+.dos { display: flex; gap: 5mm; } .dos > div { flex: 1; }
+.neto { margin: 4mm 0 0 auto; width: 75mm; display: flex; justify-content: space-between; padding: 2.5mm 4mm;
+        background: {{ familia.suave }}; border-left: 1.2mm solid {{ familia.acento }}; font-size: 11pt; font-weight: 700; }
+.timbre { display: flex; gap: 4mm; margin-top: 6mm; page-break-inside: avoid; }
+.timbre svg { width: 30mm; height: 30mm; flex: none; }
+.timbre dl { margin: 0; display: grid; grid-template-columns: 38mm 1fr; row-gap: 1mm; font-size: 8pt; }
+.timbre dt { color: {{ paleta.gris }}; } .timbre dd { margin: 0; font-weight: 600; }
+.sellos { font-size: 6pt; word-break: break-all; color: {{ paleta.gris }}; margin-top: 2mm; }
+.firmas { margin-top: 8mm; } .verificacion { display: none; } /* el QR oficial es el del SAT; el código va al pie */
+.sellos b { color: {{ paleta.tinta }}; display: block; margin-top: 1.5mm; font-size: 7pt; }
+.marca-agua { position: fixed; top: 100mm; left: -20mm; right: -20mm; text-align: center; transform: rotate(-30deg);
+              white-space: nowrap; font-size: 30pt; font-weight: 800; color: rgba(180, 35, 24, .13); }
+</style>
+{% if recibo.simulado %}<div class="marca-agua">SIMULADO · SIN VALIDEZ FISCAL</div>{% endif %}
+<div class="meta">
+  <div><small>Trabajador</small><b>{{ emp.nombre_fiscal|default:emp.nombre_completo }}</b></div>
+  <div><small>No. empleado</small><b>{{ emp.contpaqi_codigo|default:emp.numero }}</b></div>
+  <div><small>Periodo</small><b>{{ periodo.fecha_inicio|date:"d/m" }} al {{ periodo.fecha_fin|date:"d/m/Y" }}</b></div>
+  <div><small>Fecha de pago</small><b>{{ periodo.fecha_de_pago|date:"d/m/Y" }}</b></div>
+</div>
+<table>
+  <tr><td class="quieto">RFC</td><td>{{ emp.rfc }}</td><td class="quieto">CURP</td><td>{{ emp.curp }}</td><td class="quieto">NSS</td><td>{{ emp.nss }}</td></tr>
+  <tr><td class="quieto">Puesto</td><td>{{ emp.puesto|default:"—" }}</td><td class="quieto">Periodicidad</td><td>{{ periodo.get_periodicidad_display }}</td><td class="quieto">Días pagados</td><td>{{ pre.dias_pago|floatformat:3 }}</td></tr>
+  <tr><td class="quieto">Salario diario</td><td>{{ pre.salario_diario|floatformat:"2g" }}</td><td class="quieto">SDI</td><td>{{ pre.sdi|floatformat:"2g" }}</td><td class="quieto">SBC</td><td>{{ pre.sbc|floatformat:"2g" }}</td></tr>
+  <tr><td class="quieto">Registro patronal</td><td>{{ empresa.registro_patronal }}</td><td class="quieto">Serie y folio</td><td>{{ recibo.serie }}-{{ recibo.folio }}</td><td class="quieto">Tipo de nómina</td><td>{{ periodo.get_tipo_nomina_display }}</td></tr>
+</table>
+<div class="dos">
+  <div><h2>Percepciones</h2><table><thead><tr><th>Clave</th><th>Concepto</th><th class="num">Exento</th><th class="num">Importe</th></tr></thead><tbody>
+  {% for c, g, e, importe in percepciones %}<tr><td class="mono">{{ c.clave_sat }}</td><td>{{ c.nombre }}</td><td class="num">{% if e %}{{ e|floatformat:"2g" }}{% endif %}</td><td class="num">{{ importe|floatformat:"2g" }}</td></tr>{% endfor %}
+  {% for c, imp, causado in otros_pagos %}<tr><td class="mono">{{ c.clave_sat }}</td><td>{{ c.nombre }}<br><span class="quieto">Causado {{ causado|floatformat:"2g" }}</span></td><td></td><td class="num">{{ imp|floatformat:"2g" }}</td></tr>{% endfor %}
+  <tr class="total"><td></td><td>Total</td><td></td><td class="num">{{ subtotal|floatformat:"2g" }}</td></tr></tbody></table></div>
+  <div><h2>Deducciones</h2><table><thead><tr><th>Clave</th><th>Concepto</th><th class="num">Importe</th></tr></thead><tbody>
+  {% for c, i in deducciones %}<tr><td class="mono">{{ c.clave_sat }}</td><td>{{ c.nombre }}</td><td class="num">{{ i|floatformat:"2g" }}</td></tr>{% empty %}<tr><td colspan="3" class="quieto">Sin deducciones</td></tr>{% endfor %}
+  <tr class="total"><td></td><td>Total</td><td class="num">{{ descuento|floatformat:"2g" }}</td></tr></tbody></table></div>
+</div>
+<div class="neto"><span>NETO A PAGAR</span><span>$ {{ total|floatformat:"2g" }}</span></div>
+<p class="quieto">Importe con letra: {{ importe_letra }}</p>
+{% if tfd %}<div class="timbre">{{ qr_sat|safe }}<div>
+  <dl><dt>Folio fiscal (UUID)</dt><dd class="mono">{{ tfd.UUID }}</dd><dt>Fecha de timbrado</dt><dd>{{ tfd.FechaTimbrado }}</dd>
+  <dt>No. certificado emisor</dt><dd class="mono">{{ no_certificado }}</dd><dt>No. certificado SAT</dt><dd class="mono">{{ tfd.NoCertificadoSAT }}</dd>
+  <dt>RFC del PAC</dt><dd>{{ tfd.RfcProvCertif }}</dd><dt>Uso CFDI · Método</dt><dd>CN01 Nómina · PUE</dd></dl>
+  <div class="sellos"><b>Sello digital del CFDI</b>{{ sello_cfd }}<b>Sello del SAT</b>{{ tfd.SelloSAT }}</div>
+</div></div>{% endif %}
+<p class="quieto">Este documento es una representación impresa de un CFDI de nómina. Recibí de conformidad el importe neto y estoy de acuerdo con los conceptos.</p>
+<div class="firmas"><div>Firma del trabajador<small>{{ emp.nombre_completo }}</small></div></div>
+{% endblock %}

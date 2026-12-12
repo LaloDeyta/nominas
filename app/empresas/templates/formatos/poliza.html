@@ -1,0 +1,23 @@
+{% extends "formatos/base.html" %}
+{% block contenido %}
+<div class="meta">
+  <div><small>Tipo</small><b>{{ poliza.get_tipo_display }}</b></div>
+  <div><small>Fecha</small><b>{{ poliza.fecha|date:"d/m/Y" }}</b></div>
+  <div><small>Periodo</small><b>{{ poliza.mes|stringformat:"02d" }}/{{ poliza.ejercicio|stringformat:"d" }}</b></div>
+  <div><small>Cuadre</small><b>{% if poliza.cuadrada %}<span class="sello ok">Debe = Haber</span>{% else %}<span class="sello mal">Descuadrada</span>{% endif %}</b></div>
+</div>
+<p><b>Concepto:</b> {{ poliza.concepto }}{% if poliza.origen_tipo %} <span class="quieto">· Origen: {{ poliza.origen_tipo }} {{ poliza.origen_id }}</span>{% endif %}</p>
+<table>
+  <thead><tr><th style="width:8mm">#</th><th style="width:26mm">Cuenta</th><th>Nombre / concepto</th><th class="num" style="width:28mm">Debe</th><th class="num" style="width:28mm">Haber</th></tr></thead>
+  <tbody>
+  {% for d in detalles %}<tr>
+    <td class="quieto">{{ d.renglon }}</td><td class="mono">{{ d.cuenta.codigo }}</td>
+    <td>{{ d.cuenta.nombre }}{% if d.concepto %}<br><span class="quieto">{{ d.concepto }}</span>{% endif %}
+      {% for c in d.cfdis %}<br><span class="quieto mono">CFDI {{ c.uuid }}</span>{% endfor %}</td>
+    <td class="num">{% if d.debe %}{{ d.debe|floatformat:"2g" }}{% endif %}</td><td class="num">{% if d.haber %}{{ d.haber|floatformat:"2g" }}{% endif %}</td>
+  </tr>{% endfor %}
+  <tr class="total"><td></td><td></td><td>Totales</td><td class="num">{{ poliza.total_debe|floatformat:"2g" }}</td><td class="num">{{ poliza.total_haber|floatformat:"2g" }}</td></tr>
+  </tbody>
+</table>
+<div class="firmas"><div>Elaboró<small>{{ elaboro|default:"Generada automáticamente" }}</small></div><div>Revisó<small>&nbsp;</small></div><div>Autorizó<small>&nbsp;</small></div></div>
+{% endblock %}

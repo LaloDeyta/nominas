@@ -1,0 +1,57 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block acciones %}{% if es_rh %}<a class="btn" href="{% url 'empleado_editar' e.numero %}">Editar</a>{% endif %}<button class="btn" onclick="print()">Imprimir</button>{% endblock %}
+{% block contenido %}
+<div class="card row wrap" style="gap:24px">
+  <span class="avatar" style="width:64px;height:64px;font-size:20px">{{ e.iniciales }}</span>
+  <div><div class="k">ID</div><b class="mono">{{ e.numero }}</b></div>
+  <div><div class="k">Puesto</div>{{ e.puesto|default:"—" }} · {{ e.departamento|default:"" }}</div>
+  <div><div class="k">Lugar</div>{{ e.sitio_campo|default:e.sucursal|default:"—" }} ({{ e.get_modalidad_display }})</div>
+  <div><div class="k">Horario</div>{{ e.horario|default:"—" }}</div>
+  <div><div class="k">Supervisor</div>{{ e.supervisor.nombre_completo|default:"—" }}</div>
+  <div><div class="k">Salario diario</div>${{ e.salario_diario }}</div>
+  <div><div class="k">Antigüedad desde</div>{{ e.inicio_antiguedad|date:"d/m/Y" }}</div>
+  <div><div class="k">Código CONTPAQi · PIN reloj</div><span class="mono">{{ e.contpaqi_codigo|default:"—" }} · {{ e.pin_reloj|default:"—" }}</span></div>
+  <div><div class="k">CURP · RFC · NSS</div><span class="mono">{{ e.curp|default:"—" }} · {{ e.rfc|default:"—" }} · {{ e.nss|default:"—" }}</span></div>
+</div>
+<div class="card"><h2>Nómina y deducciones</h2><div class="row wrap" style="gap:24px">
+  <div><div class="k">Esquema de pago</div>{{ e.get_esquema_pago_display }}</div>
+  <div><div class="k">SDI</div>{% if e.sdi %}${{ e.sdi }}{% else %}—{% endif %}</div>
+  <div><div class="k">ISR de referencia</div>{% if e.isr_valor %}{% if e.isr_tipo == "PORCENTAJE" %}{{ e.isr_valor }}%{% else %}${{ e.isr_valor }}{% endif %}{% else %}—{% endif %}</div>
+  <div><div class="k">Cuota IMSS de referencia</div>{% if e.imss_cuota is not None %}${{ e.imss_cuota }}{% else %}—{% endif %}</div>
+  <div><div class="k">Caja de ahorro</div>{% if e.caja_ahorro_valor %}{% if e.caja_ahorro_tipo == "PORCENTAJE" %}{{ e.caja_ahorro_valor }}%{% else %}${{ e.caja_ahorro_valor }}{% endif %}{% else %}—{% endif %}</div>
+</div>
+{% with prestamos=e.prestamos.all %}{% if prestamos %}<table class="tbl" style="margin-top:12px"><tr><th>Préstamo</th><th class="num">Monto</th><th class="num">Saldo</th><th class="num">Descuento por periodo</th><th>Estatus</th></tr>
+{% for p in prestamos %}<tr><td>{{ p.concepto }}</td><td class="num">{{ p.monto_original|dinero }}</td><td class="num">{{ p.saldo|dinero }}</td><td class="num">{{ p.descuento_periodo|dinero }}</td><td>{{ p.get_estatus_display }}</td></tr>{% endfor %}</table>{% endif %}{% endwith %}
+<p class="small">ISR e IMSS son referencia para revisar la prenómina; los oficiales los calcula CONTPAQi.</p></div>
+<div class="grid2">
+  <div class="card"><h2>Vacaciones (art. 76 LFT)</h2>
+    <div class="grid">
+      <div><div class="k">Años cumplidos</div><b>{{ saldo.anios_cumplidos }}</b></div>
+      <div><div class="k">Días del año</div><b>{{ saldo.dias_otorgados }}</b></div>
+      <div><div class="k">Tomados</div><b>{{ saldo.dias_tomados }}</b></div>
+      <div><div class="k">Saldo</div><b style="color:var(--brand)">{{ saldo.saldo }}</b></div>
+    </div>
+    <p class="small">Próximo aniversario {{ saldo.proximo_aniversario|date:"d/m/Y" }}: {{ saldo.dias_siguiente_anio }} días. Proporcionales acumulados: {{ saldo.proporcionales }}.
+    {% if saldo.otorgar_antes_de %}Otorgar antes del {{ saldo.otorgar_antes_de|date:"d/m/Y" }}.{% endif %}</p>
+    {% if saldo.alerta %}<div class="msg warning">{{ saldo.alerta }}</div>{% endif %}
+    <table class="tbl"><tr><th>Tipo</th><th>Del</th><th>Al</th><th>Estatus</th></tr>
+    {% for a in ausencias %}<tr><td>{{ a.get_tipo_display }}</td><td>{{ a.fecha_inicio|date:"d/m/Y" }}</td><td>{{ a.fecha_fin|date:"d/m/Y" }}</td><td><span class="badge {{ a.estatus|estatus_clase }}">{{ a.get_estatus_display }}</span></td></tr>{% endfor %}</table>
+  </div>
+  <div class="card"><h2>Historial</h2>
+    <table class="tbl">{% for m in movimientos %}<tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td><b>{{ m.get_tipo_display }}</b></td><td class="small">{% for k, v in m.detalle.items %}{{ k }}: {{ v }}{% if not forloop.last %} · {% endif %}{% endfor %}</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% if periodo %}<div class="card"><h2>Jornadas · {{ periodo }}</h2><div class="scroll">
+  <table class="tbl"><tr><th>Fecha</th><th>Estado</th><th>Entrada</th><th>Salida</th><th class="num">Horas</th><th class="num">Comida</th><th class="num">Retardo</th><th class="num">Extra calc.</th><th class="num">HE aprobadas</th><th>Checadas</th></tr>
+  {% for d in dias %}<tr><td>{{ d.fecha|date:"D d/m" }}</td><td><span class="badge {{ d.codigo|clase_codigo }}">{{ d.descripcion }}</span></td>
+    <td class="mono">{{ d.entrada|date:"H:i"|default:"" }}</td><td class="mono">{{ d.salida|date:"H:i"|default:"" }}</td>
+    <td class="num">{% if d.minutos_trabajados %}{{ d.horas_trabajadas }}{% endif %}</td><td class="num">{% if d.minutos_comida %}{{ d.minutos_comida }} min{% endif %}</td>
+    <td class="num">{% if d.minutos_retardo %}{{ d.minutos_retardo }} min{% endif %}</td><td class="num">{% if d.minutos_extra %}{{ d.minutos_extra }} min{% endif %}</td>
+    <td class="num">{% if d.horas_extra_aprobadas %}{{ d.horas_extra_aprobadas }} h{% endif %}</td>
+    <td class="small">{% for c in d.checadas %}<span class="badge {{ c.estatus|estatus_clase }}" title="{{ c.get_tipo_display }} · {{ c.get_canal_display }}">{{ c.ocurrida_en|date:"H:i" }}</span> {% endfor %}</td></tr>{% endfor %}
+  </table></div></div>{% endif %}
+<div class="card"><h2>Últimas checadas</h2>
+  <table class="tbl"><tr><th>Fecha</th><th>Tipo</th><th>Canal</th><th>Método</th><th>Lugar</th><th>Distancia</th><th>Estatus</th><th>Folio</th></tr>
+  {% for c in checadas %}<tr><td class="mono">{{ c.ocurrida_en|date:"d/m/Y H:i:s" }}</td><td>{{ c.get_tipo_display }}</td><td>{{ c.get_canal_display }}</td><td>{{ c.metodo }}</td><td>{{ c.sitio|default:c.sucursal|default:"" }}</td><td>{% if c.distancia_m is not None %}{{ c.distancia_m|floatformat:0 }} m{% endif %}</td><td><span class="badge {{ c.estatus|estatus_clase }}">{{ c.get_estatus_display }}</span></td><td class="mono">{{ c.folio }}</td></tr>{% endfor %}</table>
+</div>
+{% endblock %}

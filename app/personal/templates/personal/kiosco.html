@@ -1,0 +1,20 @@
+{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kiosco · {{ k.sucursal }}</title><link rel="stylesheet" href="{% static 'personal/app.css' %}">
+<style>body{background:#15191F;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center}.card{color:var(--ink);width:min(560px,94vw)}video,canvas{width:100%;border-radius:10px;background:#111;aspect-ratio:4/3;object-fit:cover}.reloj{font-size:44px;font-weight:700;text-align:center}</style></head>
+<body><div class="stack" style="align-items:center">
+<div class="reloj" id="hora"></div><div class="small" style="color:#AEB6C0">{{ k.sucursal }} · {{ k.nombre }} · la hora la pone el servidor</div>
+{% if resultado %}<div class="card stack" style="text-align:center"><div class="msg {% if resultado.estatus == 'VALIDA' %}success{% else %}warning{% endif %}" style="font-size:18px"><b>{{ resultado.empleado.nombre_completo }}</b><br>{{ resultado.get_tipo_display }} {{ resultado.ocurrida_en|date:"H:i" }} · Folio {{ resultado.folio }}</div><a class="btn btn-p" href="{% url 'kiosco' %}">Siguiente</a></div>
+<script>setTimeout(() => location.href = '{% url "kiosco" %}', 5000)</script>
+{% else %}
+<form method="post" class="card stack" id="f">{% csrf_token %}
+  {% if error %}<div class="msg error">{{ error }}</div>{% endif %}
+  <div class="form-grid"><label>ID de empleado<input type="text" name="numero" placeholder="EMP-001" required autofocus></label><label>PIN<input type="password" name="pin" inputmode="numeric" required></label></div>
+  <video id="vid" autoplay playsinline muted></video><canvas id="cv" style="display:none"></canvas><input type="hidden" name="foto" id="foto">
+  <div class="row wrap">{% for k, v in tipos %}<button class="btn {% if forloop.first %}btn-p{% endif %}" name="tipo" value="{{ k }}" onclick="snap()">{{ v }}</button>{% endfor %}</div>
+  <p class="small">La foto se toma al momento de checar. Sin foto, la checada queda por autorizar. 5 PIN incorrectos bloquean el ID.</p>
+</form>{% endif %}
+</div>
+<script>
+setInterval(() => document.getElementById('hora').textContent = new Date().toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit', second: '2-digit'}), 1000);
+navigator.mediaDevices && navigator.mediaDevices.getUserMedia({video: true}).then(s => { const v = document.getElementById('vid'); if (v) v.srcObject = s; }).catch(() => {});
+function snap() { const v = document.getElementById('vid'); if (!v || !v.srcObject) return; const c = document.getElementById('cv'); c.width = 480; c.height = 360; c.getContext('2d').drawImage(v, 0, 0, 480, 360); document.getElementById('foto').value = c.toDataURL('image/jpeg', .8); }
+</script></body></html>

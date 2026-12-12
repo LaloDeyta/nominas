@@ -1,0 +1,66 @@
+{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrar {{ tipo }}</title><link rel="stylesheet" href="{% static 'personal/app.css' %}">
+<style>body{background:#fff;max-width:440px;margin:0 auto;padding:16px}video,canvas,img.sf{width:100%;border-radius:12px;background:#111;aspect-ratio:3/4;object-fit:cover;max-height:46vh}.paso{border:1px solid var(--line);border-radius:10px;padding:12px}.ok{color:var(--ok)}.demo{background:var(--warnbg);border-radius:10px;padding:10px;font-size:12px}</style></head>
+<body><div class="stack">
+  <div><div class="k">{{ emp.numero }} · {{ emp.nombre_completo }}</div><h1 style="font-size:22px">Registrar {{ tipo|lower }}</h1>
+    {% if destino %}<div class="small">{{ destino }} · geocerca {{ destino.radio_m }} m</div>{% endif %}</div>
+  {% if not enlace.vigente %}<div class="msg error">Este enlace ya se usó o venció. Escribe de nuevo al WhatsApp de la empresa.</div>{% else %}
+  <div class="small">El enlace vence en <b id="seg">{{ segundos }}</b> s · un solo uso</div>
+  <div class="paso" id="p-gps"><b>1. Ubicación</b> <span id="gps-txt" class="small">leyendo GPS…</span>
+    <div class="demo" style="margin-top:8px">Demo en computadora: si no hay GPS o estás lejos del sitio, simula la ubicación.
+      <div class="row wrap" style="margin-top:6px"><button class="btn btn-sm" onclick="simular(30)">Dentro del sitio</button><button class="btn btn-sm" onclick="simular(640)">A 640 m del sitio</button><button class="btn btn-sm" onclick="leerGPS()">Reintentar GPS real</button></div></div>
+  </div>
+  <div class="paso"><b>2. Selfie con cámara en vivo</b> <span class="small">(no se puede subir de la galería)</span>
+    <video id="vid" autoplay playsinline muted></video><canvas id="cv" style="display:none"></canvas>
+    <div class="row wrap" style="margin-top:8px"><button class="btn" id="btn-foto" onclick="tomar()">Tomar selfie</button>
+    <button class="btn btn-sm" onclick="fotoDemo()" title="Solo para la demo en computadoras sin cámara">Sin cámara: selfie de prueba</button></div>
+  </div>
+  {% if pregunta_extra %}<div class="paso"><b>3. ¿Fueron horas extra?</b> <span class="small">Sales {{ minutos_extra }} min después de tu horario.</span>
+    <label style="margin-top:6px">Horas extra<input type="number" id="he" step="0.25" min="0" max="4" value="{% widthratio minutos_extra 60 1 %}"></label>
+    <label>Motivo<input type="text" id="he-motivo" placeholder="Ej. terminar instalación del cliente"></label></div>{% endif %}
+  <label id="lbl-motivo" style="display:none">Estás fuera del sitio: ¿por qué? (lo verá tu supervisor)<input type="text" id="motivo" placeholder="Ej. me mandaron a la bodega del cliente"></label>
+  <button class="btn btn-p" id="enviar" disabled onclick="enviar()" style="min-height:48px;font-size:16px">Registrar {{ tipo|lower }}</button>
+  <div id="res"></div>
+  {% endif %}
+</div>
+{{ destino.lat|default:0|json_script:"dlat" }}{{ destino.lng|default:0|json_script:"dlng" }}{{ destino.radio_m|default:0|json_script:"drad" }}
+<script>
+const DLAT = JSON.parse(document.getElementById('dlat').textContent), DLNG = JSON.parse(document.getElementById('dlng').textContent), DRAD = JSON.parse(document.getElementById('drad').textContent);
+let pos = null, foto = null, seg = {{ segundos }};
+const t = setInterval(() => { seg--; const s = document.getElementById('seg'); if (s) s.textContent = Math.max(seg, 0); if (seg <= 0) { clearInterval(t); const b = document.getElementById('enviar'); if (b) b.disabled = true; } }, 1000);
+function dist(a, b, c, d) { const r = 6371000, p1 = a * Math.PI / 180, p2 = c * Math.PI / 180, dp = p2 - p1, dl = (d - b) * Math.PI / 180;
+  const x = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2; return 2 * r * Math.asin(Math.sqrt(x)); }
+function mostrar(fuente) {
+  const d = DLAT ? Math.round(dist(pos.lat, pos.lng, DLAT, DLNG)) : null;
+  document.getElementById('gps-txt').innerHTML = `<span class="ok">✓</span> ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)} · ±${Math.round(pos.precision)} m${d !== null ? ' · a ' + d + ' m del sitio' : ''} <i>(${fuente})</i>`;
+  document.getElementById('lbl-motivo').style.display = (d !== null && d > DRAD && !'{{ enlace.tipo }}'.includes('COMIDA')) ? 'flex' : 'none';
+  listo();
+}
+function leerGPS() {
+  if (!navigator.geolocation) { document.getElementById('gps-txt').textContent = 'Este navegador no da GPS'; return; }
+  navigator.geolocation.getCurrentPosition(p => { pos = {lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy}; mostrar('GPS del teléfono'); },
+    e => { document.getElementById('gps-txt').textContent = 'No se pudo leer el GPS: ' + e.message; }, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+}
+function simular(m) { const ang = Math.random() * 2 * Math.PI; pos = {lat: DLAT + (m * Math.cos(ang)) / 111320, lng: DLNG + (m * Math.sin(ang)) / (111320 * Math.cos(DLAT * Math.PI / 180)), precision: 12 + Math.random() * 10}; mostrar('simulada para la demo'); }
+async function cam() { try { const s = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user'}, audio: false}); document.getElementById('vid').srcObject = s; } catch (e) { document.getElementById('btn-foto').disabled = true; } }
+function capturar(dibujar) { const cv = document.getElementById('cv'); cv.width = 480; cv.height = 640; dibujar(cv.getContext('2d')); foto = cv.toDataURL('image/jpeg', .8);
+  const v = document.getElementById('vid'); if (v.srcObject) v.srcObject.getTracks().forEach(x => x.stop()); v.style.display = 'none'; cv.style.display = 'block'; listo(); }
+function tomar() { const v = document.getElementById('vid'); capturar(c => c.drawImage(v, 0, 0, 480, 640)); }
+function fotoDemo() { capturar(c => { c.fillStyle = '#0B6E69'; c.fillRect(0, 0, 480, 640); c.fillStyle = '#E7F3F2'; c.beginPath(); c.arc(240, 250, 110, 0, 7); c.fill(); c.fillRect(110, 400, 260, 240);
+  c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('SELFIE DE PRUEBA', 240, 60); c.font = '20px sans-serif'; c.fillText('{{ emp.iniciales }} · ' + new Date().toLocaleString('es-MX'), 240, 600); }); }
+function listo() { document.getElementById('enviar').disabled = !(pos && foto) || seg <= 0; }
+async function enviar() {
+  const b = document.getElementById('enviar'); b.disabled = true; b.textContent = 'Enviando…';
+  const he = document.getElementById('he'), hm = document.getElementById('he-motivo');
+  const r = await fetch('', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'}, body: JSON.stringify({lat: pos.lat, lng: pos.lng, precision: pos.precision, foto,
+    motivo: document.getElementById('motivo').value, horas_extra: he ? he.value : null, motivo_extra: hm ? hm.value : ''})});
+  const res = document.getElementById('res');
+  let j; try { j = await r.json(); } catch (e) { j = {ok: false, error: 'Error del servidor (' + r.status + '). Intenta de nuevo.'}; }
+  if (!j.ok) { res.innerHTML = `<div class="msg error">${j.error}</div>`; b.textContent = 'No registrado'; return; }
+  b.style.display = 'none';
+  res.innerHTML = `<div class="msg ${j.estatus === 'VALIDA' ? 'success' : 'warning'}" style="font-size:16px"><b>${j.tipo} ${j.hora}</b> en ${j.lugar}<br>Folio <b>${j.folio}</b><br>` +
+    (j.estatus === 'VALIDA' ? 'Checada válida.' : `Quedó registrada, pero ${j.distancia ? 'estás a ' + Math.round(j.distancia) + ' m del sitio; ' : ''}tu supervisor la revisará.`) +
+    (j.horas_extra ? `<br>Solicitud de ${j.horas_extra} h extra enviada a tu supervisor.` : '') + '</div>';
+}
+if (document.getElementById('enviar')) { leerGPS(); cam(); }
+</script></body></html>

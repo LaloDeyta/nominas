@@ -1,0 +1,20 @@
+{% extends "personal/base.html" %}
+{% block contenido %}
+<form method="post" class="stack">{% csrf_token %}
+  {% if siguiente_id %}<div class="msg">El ID se asigna al guardar, en la misma transacción. El siguiente disponible es <b class="mono">{{ siguiente_id }}</b>.</div>{% endif %}
+  {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="card"><h2>Datos generales</h2><div class="form-grid">
+    {% for f in form %}{% if f.name in "nombre apellidos fecha_nacimiento curp rfc nss telefono_whatsapp email" %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endif %}{% endfor %}
+  </div></div>
+  <div class="card"><h2>Puesto, lugar y horario</h2><div class="form-grid">
+    {% for f in form %}{% if f.name in "fecha_ingreso fecha_antiguedad departamento puesto sucursal modalidad sitio_campo horario supervisor" %}<label>{{ f.label }} {{ f }}{{ f.errors }}{% if f.help_text %}<span class="small">{{ f.help_text }}</span>{% endif %}</label>{% endif %}{% endfor %}
+  </div></div>
+  <div class="card"><h2>Perfil salarial y checado</h2><div class="form-grid">
+    {% for f in form %}{% if f.name in "salario_diario contpaqi_codigo pin_reloj pin_kiosco_nuevo" %}<label>{{ f.label }} {{ f }}{{ f.errors }}</label>{% endif %}{% endfor %}
+  </div><p class="small">El PIN del reloj es el número con el que el empleado está dado de alta en los relojes ZKTeco. Se recomienda usar el mismo número en todos los relojes.</p></div>
+  <div class="card"><h2>Datos fiscales y nómina</h2><div class="form-grid">
+    {% for f in form %}{% if f.name in form.FISCALES %}<label>{{ f.label }} {{ f }}{{ f.errors }}{% if f.help_text %}<span class="small">{{ f.help_text }}</span>{% endif %}</label>{% endif %}{% endfor %}
+  </div><p class="small">Se usan para timbrar el recibo (CFDI 4.0 + Nómina 1.2). El nombre fiscal, el RFC y el CP deben coincidir con la Constancia de Situación Fiscal del trabajador.</p></div>
+  <div class="row"><button class="btn btn-p">Guardar</button><a class="btn" href="{% if empleado %}{% url 'empleado_detalle' empleado.numero %}{% else %}{% url 'empleados' %}{% endif %}">Cancelar</a></div>
+</form>
+{% endblock %}

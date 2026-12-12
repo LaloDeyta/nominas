@@ -1,0 +1,14 @@
+Django>=5.2,<5.3
+openpyxl>=3.1
+Pillow>=10
+# Producción / entorno tipo VPS
+psycopg[binary]>=3.2
+gunicorn>=23
+whitenoise>=6.7
+# Formatos ZD en PDF (WeasyPrint necesita Pango en el sistema), QR e importe con letra
+weasyprint>=66
+segno>=1.6
+num2words>=0.5.13
+# Nómina fiscal: XML CFDI 4.0 + Nómina 1.2 y sellado con el CSD
+lxml>=5.2
+cryptography>=42

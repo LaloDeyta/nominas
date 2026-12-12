@@ -1,0 +1,79 @@
+# Entorno tipo VPS: PostgreSQL 16 + app (gunicorn) + respaldos automáticos.
+# Aislado de ERP Zada: red y volúmenes propios. Variables en .env (copia .env.ejemplo).
+#
+#   cp .env.ejemplo .env   # y cambia las claves
+#   docker compose up -d --build --wait
+#
+# La app escucha solo en 127.0.0.1; en el VPS un proxy con HTTPS (Nginx/Caddy) la publica.
+name: ${COMPOSE_PROJECT_NAME:-nominas}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nominas}
+      POSTGRES_USER: ${POSTGRES_USER:-nominas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [interna]
+
+  web:
+    build: ../app
+    image: nominas-app:${TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MODO: produccion
+      DATABASE_URL: postgres://${POSTGRES_USER:-nominas}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nominas}
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Falta DJANGO_SECRET_KEY en .env}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      DJANGO_CSRF_ORIGINS: ${DJANGO_CSRF_ORIGINS:-}
+      DJANGO_HTTPS: ${DJANGO_HTTPS:-1}
+      DJANGO_HSTS_SECONDS: ${DJANGO_HSTS_SECONDS:-0}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-WARNING}
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-3}
+    volumes:
+      - media:/app/media
+    ports:
+      - "127.0.0.1:${PUERTO:-8000}:8000"
+    networks: [interna]
+
+  respaldo:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      web:  # web crea primero el volumen de fotos con el dueño correcto (usuario app)
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-nominas}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-nominas}
+      RESPALDO_CADA_SEG: ${RESPALDO_CADA_SEG:-86400}
+      RESPALDO_DIAS: ${RESPALDO_DIAS:-30}
+    volumes:
+      - ./respaldo.sh:/respaldo.sh:ro
+      - ${RUTA_RESPALDOS:-respaldos}:/respaldos
+      - media:/fotos:ro
+    entrypoint: ["sh", "/respaldo.sh", "ciclo"]
+    networks: [interna]
+
+volumes:
+  pgdata:
+  media:
+  respaldos:
+
+networks:
+  interna:

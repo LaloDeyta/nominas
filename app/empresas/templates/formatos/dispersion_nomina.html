@@ -1,0 +1,19 @@
+{% extends "formatos/base.html" %}
+{% block contenido %}
+<div class="meta">
+  <div><small>Periodo</small><b>{{ lote.periodo_nomina.fecha_inicio|date:"d/m" }} al {{ lote.periodo_nomina.fecha_fin|date:"d/m/Y" }}</b></div>
+  <div><small>Fecha de pago</small><b>{{ lote.fecha_pago|date:"d/m/Y" }}</b></div>
+  <div><small>Cuenta de cargo</small><b>{{ lote.cuenta_bancaria.nombre }}</b></div>
+  <div><small>Empleados · Total</small><b>{{ detalles|length }} · $ {{ total|floatformat:"2g" }}</b></div>
+</div>
+<table>
+  <thead><tr><th style="width:24mm">Número</th><th>Empleado</th><th class="num" style="width:30mm">Préstamos descontados</th><th class="num" style="width:30mm">Neto a pagar</th></tr></thead>
+  <tbody>
+  {% for d in detalles %}<tr><td class="mono">{{ d.empleado.numero }}</td><td>{{ d.empleado.nombre }} {{ d.empleado.apellidos }}</td>
+    <td class="num">{% if d.descuento_prestamos %}{{ d.descuento_prestamos|floatformat:"2g" }}{% endif %}</td><td class="num">{{ d.neto|floatformat:"2g" }}</td></tr>{% endfor %}
+  <tr class="total"><td></td><td>Total del lote</td><td class="num">{{ total_prestamos|floatformat:"2g" }}</td><td class="num">{{ total|floatformat:"2g" }}</td></tr>
+  </tbody>
+</table>
+<p class="quieto">Importe con letra: {{ importe_letra }}</p>
+<div class="firmas"><div>Elaboró (Nómina)<small>&nbsp;</small></div><div>Autorizó (Tesorería)<small>&nbsp;</small></div></div>
+{% endblock %}

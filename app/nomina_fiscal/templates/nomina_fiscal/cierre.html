@@ -1,0 +1,88 @@
+{% extends "personal/base.html" %}{% load personal_extras %}
+{% block head %}<style>
+.modos{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.modo{display:block;border:2px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;background:#fff}
+.modo:has(input:checked){border-color:var(--brand);background:var(--brandbg)}
+.modo input{margin-right:8px}.modo b{font-size:15px}.modo p{margin:6px 0 0 24px;color:var(--muted);font-size:13px}
+.pasos{display:flex;gap:8px;flex-wrap:wrap}.paso{padding:4px 10px;border-radius:999px;background:var(--line2);font-size:12px;color:var(--muted)}
+.paso.on{background:var(--brand);color:#fff}.paso.hecho{background:var(--okbg);color:var(--ok)}
+.fila{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}.fila label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+</style>{% endblock %}
+{% block acciones %}<a class="btn" href="{% url 'periodo_detalle' periodo.pk %}">Volver a la prenómina</a>
+{% if periodo.estatus == "AUTORIZADO" or periodo.estatus == "CERRADO_EXTERNO" or periodo.estatus == "TIMBRADO" %}<form method="post">{% csrf_token %}<button class="btn btn-bad" name="accion" value="reabrir">Reabrir y reversar</button></form>{% endif %}{% endblock %}
+{% block contenido %}
+{% with e=periodo.estatus %}
+<div class="pasos">
+  <span class="paso {% if e == 'ABIERTO' or e == 'CALCULADO' %}on{% else %}hecho{% endif %}">1 · Calcular</span>
+  <span class="paso {% if e == 'AUTORIZADO' %}on{% elif e != 'ABIERTO' and e != 'CALCULADO' %}hecho{% endif %}">2 · Autorizar y contabilizar</span>
+  <span class="paso {% if e == 'TIMBRADO' or e == 'CERRADO_EXTERNO' %}hecho{% elif e == 'AUTORIZADO' %}on{% endif %}">3 · {% if periodo.modalidad_cierre == "HIBRIDA" %}Enviar a CONTPAQi{% else %}Timbrar{% endif %}</span>
+  <span class="paso {% if e == 'PAGADO' %}hecho{% elif e == 'TIMBRADO' or e == 'CERRADO_EXTERNO' %}on{% endif %}">4 · Pagar</span>
+</div>
+{% endwith %}
+
+<div class="grid">
+  <div class="card kpi"><div class="k">Percepciones</div><div class="n">{{ totales.total_percepciones|dinero }}</div></div>
+  <div class="card kpi"><div class="k">ISR retenido</div><div class="n">{{ totales.isr_retenido|dinero }}</div></div>
+  <div class="card kpi"><div class="k">IMSS obrero / patronal</div><div class="n">{{ totales.imss_obrero|dinero }} <small>/ {{ totales.imss_patronal|dinero }}</small></div></div>
+  <div class="card kpi"><div class="k">Neto a dispersar</div><div class="n">{{ totales.neto|dinero }}</div></div>
+  <div class="card kpi"><div class="k">Estatus</div><div class="n" style="font-size:17px">{{ periodo.get_estatus_display }}</div>{% if periodo.modalidad_cierre %}<div class="small">{{ periodo.get_modalidad_cierre_display }}</div>{% endif %}</div>
+</div>
+
+{% if periodo.editable %}
+<form method="post" class="card">{% csrf_token %}
+  <h2>¿Cómo se cierra esta nómina?</h2>
+  <div class="modos">
+    <label class="modo"><input type="radio" name="modalidad" value="NATIVA" {% if not periodo.empresa.config_nomina or periodo.empresa.config_nomina.modalidad_cierre_default != "HIBRIDA" %}checked{% endif %}><b>A · Timbrar en Zada ERP</b>
+      <p>Zada calcula, genera el XML CFDI 4.0 con Complemento de Nómina 1.2, lo sella con el CSD y lo timbra con el PAC configurado{% if cfg_timbrado %} ({{ cfg_timbrado.get_pac_display }}){% endif %}.</p></label>
+    <label class="modo"><input type="radio" name="modalidad" value="HIBRIDA" {% if periodo.empresa.config_nomina.modalidad_cierre_default == "HIBRIDA" %}checked{% endif %}><b>B · Ceder la prenómina a CONTPAQi</b>
+      <p>Zada calcula y contabiliza; se descarga el layout para CONTPAQi Nóminas, el periodo queda “Cerrado - Enviado a Timbrado Externo” y después se importan los UUID.</p></label>
+  </div>
+  <p class="small">En las dos modalidades, al autorizar se generan la póliza de provisión, el lote de dispersión con su salida de banco, el ISR / IMSS / INFONAVIT por enterar y los abonos a préstamos.</p>
+  <div class="fila">
+    <label>Empresa patrón<select name="empresa">{% for em in empresas %}<option value="{{ em.pk }}" {% if periodo.empresa_id == em.pk %}selected{% endif %}>{{ em.rfc }} · {{ em.razon_social }}</option>{% empty %}<option value="">Sin empresas</option>{% endfor %}</select></label>
+    <label>Fecha de pago<input type="date" name="fecha_pago" value="{{ periodo.fecha_de_pago|date:'Y-m-d' }}"></label>
+    <button class="btn btn-p" name="accion" value="autorizar">Autorizar y contabilizar</button>
+  </div>
+  {% if faltantes %}<div class="msg warning" style="margin-top:12px">Para timbrar en Zada faltan datos fiscales de {{ faltantes|length }} empleado(s):
+    {% for e, campos in faltantes|slice:":6" %}<br>{{ e.numero }} {{ e.nombre_completo }}: {{ campos|join:", " }}{% endfor %}{% if faltantes|length > 6 %}<br>…{% endif %}</div>{% endif %}
+</form>
+{% elif periodo.estatus == "AUTORIZADO" and periodo.modalidad_cierre == "NATIVA" %}
+<form method="post" class="card">{% csrf_token %}<h2>Timbrado CFDI</h2>
+  <p>PAC: <b>{{ cfg_timbrado.get_pac_display|default:"sin configurar" }}</b> · {{ cfg_timbrado.get_ambiente_display }}
+  {% if cfg_timbrado.pac == "SIMULADOR" %}<span class="badge warn">Simulador: UUID ficticio, sin validez fiscal</span>{% endif %}</p>
+  <button class="btn btn-p" name="accion" value="timbrar">Timbrar {{ pres|length }} recibos</button>
+</form>
+{% elif periodo.modalidad_cierre == "HIBRIDA" and periodo.estatus != "PAGADO" or periodo.estatus == "CERRADO_EXTERNO" %}
+<div class="card"><h2>CONTPAQi Nóminas</h2>
+  <div class="fila"><a class="btn" href="{% url 'periodo_contpaqi' periodo.pk %}">Excel de movimientos</a><a class="btn" href="{% url 'nomina_contpaqi_txt' periodo.pk %}">Layout .txt</a>
+  {% if periodo.estatus == "AUTORIZADO" %}<form method="post">{% csrf_token %}<button class="btn btn-p" name="accion" value="cerrar_externo">Marcar “Enviado a Timbrado Externo”</button></form>{% endif %}</div>
+  <form method="post" enctype="multipart/form-data" class="fila" style="margin-top:14px">{% csrf_token %}
+    <label>XML timbrados por CONTPAQi (uno o un .zip)<input type="file" name="archivo" accept=".xml,.zip" required></label>
+    <button class="btn" name="accion" value="importar">Importar UUID</button></form>
+  {% if resultado_importacion %}<table class="tbl" style="margin-top:12px"><tr><th>Archivo</th><th>Empleado</th><th>UUID</th><th class="num">Total CFDI</th><th class="num">Neto Zada</th><th class="num">Diferencia</th><th></th></tr>
+  {% for a, emp, uuid, total, neto, dif, msg in resultado_importacion %}<tr><td class="mono">{{ a }}</td><td>{{ emp.nombre_completo|default:"—" }}</td><td class="mono">{{ uuid }}</td><td class="num">{{ total|default_if_none:"" }}</td><td class="num">{{ neto|default_if_none:"" }}</td><td class="num">{{ dif|default_if_none:"" }}</td><td>{% if dif == 0 %}<span class="badge ok">{{ msg }}</span>{% else %}<span class="badge warn">{{ msg }}</span>{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+</div>
+{% endif %}
+
+{% if periodo.estatus == "TIMBRADO" or periodo.estatus == "CERRADO_EXTERNO" %}
+<form method="post" class="card fila">{% csrf_token %}<div style="flex:1"><h2>Pago de la dispersión</h2><p class="small">Cuando el banco cargue la nómina: genera la póliza de egreso (sueldos por pagar contra bancos). La conciliación cruza la salida con el estado de cuenta.</p></div>
+  <label>Fecha<input type="date" name="fecha" value="{{ periodo.fecha_de_pago|date:'Y-m-d' }}"></label><button class="btn btn-p" name="accion" value="pagar">Registrar pago</button></form>
+{% endif %}
+
+{% if pres %}<div class="card scroll"><table class="tbl">
+<tr><th>Código</th><th>Empleado</th><th class="num">Percepciones</th><th class="num">Gravado</th><th class="num">SBC</th><th class="num">ISR</th><th class="num">Subsidio</th><th class="num">IMSS</th><th class="num">Préstamo</th><th class="num">Caja</th><th class="num">Neto</th><th>CFDI</th></tr>
+{% for p in pres %}<tr><td class="mono">{{ p.empleado.contpaqi_codigo|default:p.empleado.numero }}</td><td><a href="{% url 'prenomina_empleado' p.pk %}">{{ p.empleado.nombre_completo }}</a>{% for n in p.notas_fiscales %}<div class="small">{{ n }}</div>{% endfor %}</td>
+<td class="num">{{ p.total_percepciones|dinero }}</td><td class="num">{{ p.total_gravado|dinero }}</td><td class="num">{{ p.sbc|default_if_none:"" }}</td><td class="num">{{ p.isr_retenido|dinero }}</td><td class="num">{% if p.subsidio_causado %}{{ p.subsidio_causado|dinero }}{% endif %}</td>
+<td class="num">{{ p.imss_obrero|dinero }}</td><td class="num">{% if p.prestamo %}{{ p.prestamo|dinero }}{% endif %}</td><td class="num">{% if p.caja %}{{ p.caja|dinero }}{% endif %}</td><td class="num"><b>{{ p.neto|dinero }}</b></td>
+<td>{% with r=p.recibo_ %}{% if r and r.estatus == "TIMBRADO" %}<span class="badge {% if r.simulado %}warn{% else %}ok{% endif %}" title="{{ r.uuid }}">{{ r.uuid|stringformat:"s"|slice:":8"|upper }}…{% if r.simulado %} simulado{% endif %}</span> <a href="{% url 'nomina_recibo' r.pk 'xml' %}">XML</a>{% if r.origen == "ZADA" %} · <a href="{% url 'nomina_recibo' r.pk 'pdf' %}" target="_blank">PDF</a>{% endif %}{% if r.diferencia_neto %}<div class="small">Dif. {{ r.diferencia_neto }}</div>{% endif %}{% elif r and r.estatus == "ERROR" %}<span class="badge bad" title="{{ r.error }}">Error</span><div class="small">{{ r.error|truncatechars:90 }}</div>{% endif %}{% endwith %}</td></tr>{% endfor %}
+<tr class="total"><td colspan="2">Total</td><td class="num">{{ totales.total_percepciones|dinero }}</td><td class="num">{{ totales.total_gravado|dinero }}</td><td></td><td class="num">{{ totales.isr_retenido|dinero }}</td><td class="num">{{ totales.subsidio_causado|dinero }}</td><td class="num">{{ totales.imss_obrero|dinero }}</td><td class="num">{{ totales.prestamo|dinero }}</td><td class="num">{{ totales.caja|dinero }}</td><td class="num">{{ totales.neto|dinero }}</td><td>{{ recibos_timbrados }} timbrados</td></tr>
+</table></div>{% else %}<div class="card">Aún no se calcula este periodo.</div>{% endif %}
+
+{% if polizas or movimientos %}<div class="grid2">
+<div class="card"><h2>Pólizas contables</h2><table class="tbl"><tr><th>Póliza</th><th>Fecha</th><th>Concepto</th><th class="num">Importe</th><th></th></tr>
+{% for p in polizas %}<tr><td class="mono"><a href="/admin/contabilidad/poliza/{{ p.pk }}/change/">{{ p.tipo }}-{{ p.folio }}</a></td><td>{{ p.fecha|date:"d/m/Y" }}</td><td>{{ p.concepto }}</td><td class="num">{{ p.total_debe|dinero }}</td><td><span class="badge {% if p.estatus == 'CONTABILIZADA' %}ok{% endif %}">{{ p.get_estatus_display }}</span></td></tr>{% endfor %}</table>
+{% if abonos %}<p class="small">Abonos a préstamos aplicados: {{ abonos|dinero }}</p>{% endif %}</div>
+<div class="card"><h2>Libro de tesorería</h2><table class="tbl"><tr><th>Fecha</th><th>Operación</th><th>Descripción</th><th class="num">Monto</th><th></th></tr>
+{% for m in movimientos %}<tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.get_operacion_display }}</td><td>{{ m.descripcion }}</td><td class="num">{{ m.monto|dinero }}</td><td><span class="badge {% if m.estatus == 'cancelado' %}bad{% elif m.estatus == 'conciliado' %}ok{% else %}info{% endif %}">{{ m.get_estatus_display }}</span></td></tr>{% endfor %}</table></div>
+</div>{% endif %}
+{% endblock %}

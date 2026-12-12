@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+app/demo.sqlite3
+app/media/
+app/staticfiles/
+.env
+.coverage
+htmlcov/
+test-results/
+.pytest_cache/
+app/datos/
