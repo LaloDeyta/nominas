@@ -46,7 +46,8 @@ class PlantillaDocumento(models.Model):
         ("CONCILIACION", "Conciliación bancaria"), ("ORDEN_PAGO", "Orden de pago / egreso"),
         ("RECIBO_INGRESO", "Recibo de ingreso"), ("TRASPASO", "Comprobante de traspaso"),
         ("CORTE_CAJA_CHICA", "Corte de caja chica"), ("DISPERSION_NOMINA", "Dispersión de nómina"),
-        ("POLIZA_NOMINA", "Póliza de nómina"), ("SALDOS_TESORERIA", "Saldos de tesorería"),
+        ("POLIZA_NOMINA", "Póliza de nómina"), ("RECIBO_NOMINA", "Recibo de nómina (CFDI)"),
+        ("SALDOS_TESORERIA", "Saldos de tesorería"),
         ("BALANZA", "Balanza de comprobación"), ("AUXILIAR_CONTABLE", "Auxiliar contable"),
         ("ESTADO_RESULTADOS", "Estado de resultados"), ("BALANCE_GENERAL", "Balance general"),
     ]

@@ -61,7 +61,7 @@ E2E_PASSWORD=prueba-e2e-123 pytest --base-url http://localhost:8000        # agr
 6. **Alta de empleado**: el ID se asigna solo al guardar.
 7. **Vacaciones y permisos**: saldos con la tabla del art. 76 LFT, solicitudes y alerta del plazo de 6 meses.
 8. **Reportes**: matriz de asistencia por periodo, lista para imprimir o guardar en PDF desde el navegador. Checadas exportables a Excel y CSV.
-9. **Prenómina**: recalcula el periodo, abre el desglose de un empleado (cada importe dice de dónde sale), autoriza y descarga el **Excel para CONTPAQi** (hoja de días y horas, hoja de percepciones por importe y catálogo de conceptos).
+9. **Prenómina**: recalcula el periodo y abre el desglose de un empleado (cada importe dice de dónde sale). En **Cierre y timbrado** elige la modalidad: **A · Timbrar en Zada** (simulador de PAC: UUID ficticio, XML y PDF) o **B · CONTPAQi** (Excel o .txt, cierre externo e importación de UUID). Al autorizar se generan la póliza de provisión, la dispersión y los impuestos por enterar. Ver [docs/nomina-fiscal](../docs/nomina-fiscal/README.md).
 10. **Kiosco web**: como RH, registra la PC; luego checa con ID, PIN y webcam.
 
 ## Qué incluye y qué no

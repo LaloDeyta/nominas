@@ -237,8 +237,16 @@ def test_prenomina_desglose_autorizar_y_excel_contpaqi(rh: Page):
     expect(rh.get_by_role("heading", name=re.compile("Desglose"))).to_be_visible()
     rh.goto(url_periodo)
 
-    rh.get_by_role("button", name="Autorizar prenómina").click()
-    expect(rh.locator(".msg.success")).to_contain_text("Prenómina autorizada")
+    # Cierre: modalidad A (timbrar en Zada con el simulador), pólizas y tesorería
+    rh.get_by_role("link", name="Cierre y timbrado").click()
+    rh.get_by_text("A · Timbrar en Zada ERP").click()
+    rh.get_by_role("button", name="Autorizar y contabilizar").click()
+    expect(rh.locator(".msg.success")).to_contain_text("Nómina autorizada")
+    expect(rh.get_by_role("heading", name="Pólizas contables")).to_be_visible()
+    rh.get_by_role("button", name=re.compile(r"Timbrar \d+ recibos")).click()
+    expect(rh.locator(".msg.success")).to_contain_text("recibos timbrados")
+    expect(rh.locator(".badge", has_text="simulado").first).to_be_visible()
+    rh.get_by_role("link", name="Volver a la prenómina").click()
     expect(rh.get_by_role("button", name="Recalcular")).to_have_count(0)
     with rh.expect_download() as d:
         rh.get_by_role("link", name="Excel para CONTPAQi").click()
@@ -247,4 +255,5 @@ def test_prenomina_desglose_autorizar_y_excel_contpaqi(rh: Page):
     assert wb.sheetnames == ["Dias y horas", "Percepciones y deducciones", "Conceptos"]
     assert isinstance(wb["Dias y horas"]["A5"].value, int)  # código de empleado CONTPAQi numérico
     rh.get_by_role("button", name="Reabrir").click()
-    expect(rh.get_by_role("button", name="Autorizar prenómina")).to_be_visible()
+    expect(rh.locator(".msg.success")).to_contain_text("Periodo reabierto")
+    expect(rh.get_by_role("link", name="Cierre y timbrado")).to_be_visible()

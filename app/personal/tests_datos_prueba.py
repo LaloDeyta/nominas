@@ -70,6 +70,7 @@ class DatosPruebaTests(TestCase):
         self.assertEqual(lineas["Préstamo"], Decimal("300"))          # 200 × 2.14 semanas pasa del saldo: solo el saldo
         self.assertEqual(lineas["Caja de ahorro"], Decimal("300"))    # 5 % de 400 × 15
         self.assertEqual(lineas["ISR (referencia)"], Decimal("150"))  # 70 × 15/7
-        pre = prenomina.calcular_periodo(per, hoy=date(2026, 12, 16)).get(empleado=e)
+        # Periodo aún por transcurrir: sin faltas, así el neto alcanza para préstamo y caja (si no, se recortan)
+        pre = prenomina.calcular_periodo(per, hoy=date(2026, 11, 30)).get(empleado=e)
         self.assertGreater(pre.total_deducciones, 0)
         self.assertTrue(pre.lineas.filter(tipo="D", concepto="Préstamo").exists())

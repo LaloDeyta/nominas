@@ -106,10 +106,10 @@ class FormatosPdfTests(TestCase):
 
     def test_catalogo_base_de_formatos_zd(self):
         codigos = set(PlantillaDocumento.objects.filter(empresa=None).values_list("codigo_formato", flat=True))
-        self.assertEqual(len(codigos), 14)
+        self.assertEqual(len(codigos), 15)  # 14 de PR #5 + ZD-NOM-03 recibo de nómina (nomina_fiscal)
         vigentes = set(PlantillaDocumento.objects.filter(empresa=None, vigente=True)
                        .values_list("codigo_formato", flat=True))
-        self.assertEqual(vigentes, {"ZD-CON-01", "ZD-TES-01", "ZD-NOM-01"})
+        self.assertEqual(vigentes, {"ZD-CON-01", "ZD-TES-01", "ZD-NOM-01", "ZD-NOM-03"})
 
     def test_el_logo_de_zada_esta_en_la_interfaz(self):
         from django.urls import reverse

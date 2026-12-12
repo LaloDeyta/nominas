@@ -1,6 +1,6 @@
 # Módulo de Gestión de Personal, Asistencia y Nómina
 
-Diseño y prototipo del módulo de personal para unos 50 empleados: checado híbrido (relojes ZKTeco, PC registrada y WhatsApp con GPS y selfie), alta y expediente digital, vacaciones y permisos según la LFT, score de desempeño, reportes, y nómina con IMSS, ISR, caja de ahorro y préstamos. La nómina oficial la calcula y timbra CONTPAQi Nóminas; el módulo le exporta incidencias y movimientos y cuadra el resultado. Está preparado para integrarse después con ERP Zada mediante API REST (OpenAPI) y webhooks.
+Diseño y prototipo del módulo de personal para unos 50 empleados: checado híbrido (relojes ZKTeco, PC registrada y WhatsApp con GPS y selfie), alta y expediente digital, vacaciones y permisos según la LFT, score de desempeño, reportes, y nómina con IMSS, ISR, caja de ahorro y préstamos. Zada calcula la nómina completa y el cliente elige cómo cerrarla: timbrando en Zada con un PAC (CFDI 4.0 + Nómina 1.2) o exportándola a CONTPAQi Nóminas para timbrar allá. En los dos casos, la contabilidad, la dispersión bancaria y la conciliación viven en Zada. Está preparado para integrarse después con ERP Zada mediante API REST (OpenAPI) y webhooks.
 
 Estado: diseño en revisión (v0.3) y una **demo funcional en Django** en `app/` (ver [app/README.md](app/README.md) para correrla).
 
@@ -8,6 +8,8 @@ Estado: diseño en revisión (v0.3) y una **demo funcional en Django** en `app/`
 
 | Ruta | Qué es |
 | --- | --- |
+| `docs/INSTALACION.md` | **Instalación e integración con Zada ERP** (empezar aquí) |
+| `docs/nomina-fiscal/` | Cálculo de ISR/IMSS 2026 con fuentes, timbrado, modalidad CONTPAQi, reglas contables y esquema SQL |
 | `app/` | Demo funcional en Django: empleados, checadas de relojes ZKTeco y WhatsApp, autorizaciones, vacaciones LFT, reportes y prenómina con Excel para CONTPAQi |
 | `docs/demo/` | Capturas de la demo |
 | `docs/arquitectura-v0.3.md` | Documento de arquitectura: stack, modelo de base de datos, importación de Excel/CSV, motor de nómina, envío a CONTPAQi, flujos de checado y seguridad, reglas LFT, roadmap y preguntas abiertas |

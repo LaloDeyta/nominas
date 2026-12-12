@@ -445,12 +445,18 @@ class VacacionesVistaTests(Equipo):
 
 class PrenominaVistaTests(Equipo):
     def test_crear_calcular_autorizar_exportar_reabrir(self):
+        from nomina_fiscal.servicios.demo import preparar_empresa_demo
+        empresa = preparar_empresa_demo()
         self.client.force_login(self.rh)
         r = self.client.post("/prenomina/", {"ejercicio": 2026, "numero": 24, "fecha_inicio": "2026-12-16",
                                              "fecha_fin": "2026-12-31"})
         p = PeriodoNomina.objects.get(numero=24)
         self.assertRedirects(r, f"/prenomina/{p.pk}/")
-        self.client.post(f"/prenomina/{p.pk}/", {"accion": "autorizar"})
+        # Con la nómina fiscal, "autorizar" lleva al cierre, donde se elige la modalidad
+        r = self.client.post(f"/prenomina/{p.pk}/", {"accion": "autorizar"})
+        self.assertRedirects(r, f"/nomina/{p.pk}/cierre/")
+        self.client.post(f"/nomina/{p.pk}/cierre/", {"accion": "autorizar", "modalidad": "HIBRIDA",
+                                                     "empresa": empresa.pk, "fecha_pago": "2026-12-31"})
         p.refresh_from_db()
         self.assertEqual(p.estatus, "AUTORIZADO")
         self.assertEqual(p.prenominas.count(), Empleado.objects.filter(estatus="ACTIVO").count())
@@ -463,7 +469,7 @@ class PrenominaVistaTests(Equipo):
         self.assertEqual(load_workbook(io.BytesIO(r.content)).sheetnames[0], "Dias y horas")
         self.client.post(f"/prenomina/{p.pk}/", {"accion": "reabrir"})
         p.refresh_from_db()
-        self.assertEqual(p.estatus, "ABIERTO")
+        self.assertEqual(p.estatus, "CALCULADO")
 
     def test_periodo_duplicado_no_truena(self):
         self.client.force_login(self.rh)

@@ -1,14 +1,14 @@
 {% extends "personal/base.html" %}{% load personal_extras %}
 {% block acciones %}
-{% if periodo.estatus == "ABIERTO" %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="calcular">Recalcular</button> <button class="btn btn-p" name="accion" value="autorizar">Autorizar prenómina</button></form>
-{% else %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="reabrir">Reabrir</button></form>{% endif %}
-<a class="btn {% if periodo.estatus != 'ABIERTO' %}btn-p{% endif %}" href="{% url 'periodo_contpaqi' periodo.pk %}">Excel para CONTPAQi</a><button class="btn" onclick="print()">Imprimir</button>{% endblock %}
+{% if periodo.editable %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="calcular">Recalcular</button> {% if fiscal %}<a class="btn btn-p" href="{% url 'nomina_cierre' periodo.pk %}">Cierre y timbrado</a>{% else %}<button class="btn btn-p" name="accion" value="autorizar">Autorizar prenómina</button>{% endif %}</form>
+{% else %}{% if fiscal %}<a class="btn btn-p" href="{% url 'nomina_cierre' periodo.pk %}">Cierre y timbrado</a>{% endif %}<form method="post">{% csrf_token %}<button class="btn" name="accion" value="reabrir">Reabrir</button></form>{% endif %}
+<a class="btn" href="{% url 'periodo_contpaqi' periodo.pk %}">Excel para CONTPAQi</a><button class="btn" onclick="print()">Imprimir</button>{% endblock %}
 {% block contenido %}
-<div class="msg">CONTPAQi Nóminas es el cálculo oficial y timbra los recibos. Aquí se preparan las incidencias del periodo y se estima la percepción bruta (sin ISR, IMSS, caja de ahorro ni préstamos) para revisarla antes de cargarla.</div>
+{% if fiscal %}<div class="msg">Zada calcula la nómina completa (ISR, subsidio, IMSS, préstamos y caja). En <b>Cierre y timbrado</b> eliges si se timbra en Zada o se envía a CONTPAQi; en ambos casos la contabilidad y la tesorería quedan en Zada.</div>{% else %}<div class="msg">CONTPAQi Nóminas es el cálculo oficial y timbra los recibos. Aquí se preparan las incidencias del periodo y se estima la percepción bruta (sin ISR, IMSS, caja de ahorro ni préstamos) para revisarla antes de cargarla.</div>{% endif %}
 {% if pendientes %}<div class="msg warning">Hay {{ pendientes }} checadas u horas extra del periodo por autorizar. No cuentan hasta que el supervisor las apruebe. <a href="{% url 'autorizaciones' %}">Ir a autorizaciones</a></div>{% endif %}
 {% if not pres %}<div class="card">Aún no se calcula este periodo. Presiona <b>Recalcular</b>.</div>{% else %}
 <div class="grid">
-  <div class="card kpi"><div class="k">Percepciones estimadas</div><div class="n">{{ totales.total_percepciones|dinero }}</div></div>
+  <div class="card kpi"><div class="k">Percepciones</div><div class="n">{{ totales.total_percepciones|dinero }}</div></div>{% if fiscal %}<div class="card kpi"><div class="k">Neto</div><div class="n">{{ totales.neto|dinero }}</div></div>{% endif %}
   <div class="card kpi"><div class="k">Faltas</div><div class="n">{{ totales.faltas }}</div></div>
   <div class="card kpi"><div class="k">Horas extra dobles / triples</div><div class="n">{{ totales.horas_extra_dobles|floatformat:2 }} <small>/ {{ totales.horas_extra_triples|floatformat:2 }}</small></div></div>
   <div class="card kpi"><div class="k">Domingos trabajados</div><div class="n">{{ totales.domingos }}</div></div>

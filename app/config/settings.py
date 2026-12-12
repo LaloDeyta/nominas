@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "empresas",
     "contabilidad",
     "tesoreria",
+    "nomina_fiscal",
 ]
 
 MIDDLEWARE = [

@@ -1,13 +1,16 @@
-"""Estimado de prenómina (sección 4.4) y exportación a CONTPAQi (sección 4.6).
+"""Prenómina por asistencia (sección 4.4) y exportación a CONTPAQi (sección 4.6).
 
-CONTPAQi Nóminas es el cálculo oficial y el timbrador: aquí solo se preparan
-las incidencias (días y horas) y los importes, y se estima la percepción bruta.
+Aquí se calculan las percepciones a partir de checadas, ausencias y horas extra, y las
+deducciones internas (préstamos y caja de ahorro). Si la app nomina_fiscal está instalada,
+ella agrega claves SAT, ISR, subsidio, IMSS y neto, y decide la modalidad de cierre
+(timbrado en Zada o exportación a CONTPAQi).
 """
 import io
 from collections import defaultdict
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.apps import apps
 from django.db import transaction
 from django.utils import timezone
 from openpyxl import Workbook
@@ -58,7 +61,7 @@ def calcular_empleado(periodo, emp, dias):
             por_semana[semana] += d.horas_extra_aprobadas
             origen_he.append(f"{d.fecha:%d/%m} {d.horas_extra_aprobadas} h")
 
-    base = max(P.DIAS_PAGO_QUINCENA - antes_ingreso, 0)
+    base = max(periodo.dias_base - antes_ingreso, 0)
     dias_pago = Decimal(base - len(faltas) - len(psg) - len(inc))
     lineas = [("Sueldo", f"${sd} × {base} días", base, "días", sd * base, "Días del periodo")]
     if faltas:
@@ -111,9 +114,9 @@ def deducciones_referencia(periodo, emp, percepciones, dias_pago=None):
     se prorratean a los días del periodo (15 días = 2.14 semanas). El préstamo
     nunca pasa del saldo. ISR e IMSS oficiales los calcula CONTPAQi.
     """
-    factor = Decimal(periodo.dias) / 7 if emp.esquema_pago == "SEMANAL" else Decimal(1)
+    factor = Decimal(periodo.dias) / 7 if emp.esquema_pago == "SEMANAL" and periodo.periodicidad == "04" else Decimal(1)
     nota = f"Semanal × {factor:.2f} semanas" if factor != 1 else "Por quincena"
-    sueldo = emp.salario_diario * (P.DIAS_PAGO_QUINCENA if dias_pago is None else max(dias_pago, 0))
+    sueldo = emp.salario_diario * (periodo.dias_base if dias_pago is None else max(dias_pago, 0))
     lineas = []
     for pr in emp.prestamos.filter(estatus="ACTIVO", saldo__gt=0):
         imp = min(pr.descuento_periodo * factor, pr.saldo)
@@ -143,8 +146,15 @@ def calcular_periodo(periodo, hoy=None):
     """Recalcula la prenómina de todos los empleados activos del periodo."""
     hoy = hoy or timezone.localdate()
     inicio, fin = periodo.fecha_inicio, periodo.fecha_fin
-    empleados = list(Empleado.objects.filter(estatus="ACTIVO", fecha_ingreso__lte=fin).select_related("horario")
-                     .prefetch_related("prestamos"))
+    empleados = Empleado.objects.filter(estatus="ACTIVO", fecha_ingreso__lte=fin)
+    if periodo.empresa_id:
+        empleados = empleados.filter(empresa_id=periodo.empresa_id)
+    if periodo.periodicidad == "02":
+        empleados = empleados.filter(esquema_pago="SEMANAL")
+    empleados = list(empleados.select_related("horario", "empresa").prefetch_related("prestamos"))
+    fiscal = apps.is_installed("nomina_fiscal")
+    if fiscal:
+        from nomina_fiscal.servicios import calculo
     ini_dt = timezone.make_aware(datetime.combine(inicio, datetime.min.time()))
     fin_dt = timezone.make_aware(datetime.combine(fin + timedelta(days=1), datetime.min.time()))
     chec, aus, ext = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -160,7 +170,12 @@ def calcular_periodo(periodo, hoy=None):
         for emp in empleados:
             dias = jornadas(emp, inicio, fin, hoy=hoy, checadas=chec[emp.id], ausencias=aus[emp.id],
                             festivos=festivos, extras=ext[emp.id])
-            calcular_empleado(periodo, emp, dias)
+            pre = calcular_empleado(periodo, emp, dias)
+            if fiscal:
+                calculo.aplicar(pre)
+        if periodo.estatus == "ABIERTO":
+            periodo.estatus = "CALCULADO"
+            periodo.save(update_fields=["estatus"])
     return Prenomina.objects.filter(periodo=periodo).select_related("empleado")
 
 
@@ -190,7 +205,7 @@ def exportar_contpaqi(periodo):
 
     def encabezado(ws, titulo, cols):
         ws.append([titulo])
-        ws.append([f"Periodo {periodo.numero:02d} · Tipo {periodo.tipo} Quincenal · Ejercicio {periodo.ejercicio} · "
+        ws.append([f"Periodo {periodo.numero:02d} · Tipo {periodo.tipo} {periodo.get_periodicidad_display()} · Ejercicio {periodo.ejercicio} · "
                    f"{periodo.fecha_inicio:%d/%m/%Y} al {periodo.fecha_fin:%d/%m/%Y}"])
         ws.append([])
         ws.append(cols)

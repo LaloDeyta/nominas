@@ -6,7 +6,9 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 
+from django.apps import apps
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import check_password
 from django.core.signing import BadSignature
@@ -681,10 +683,22 @@ def periodo_detalle(request, pk):
     periodo = get_object_or_404(PeriodoNomina, pk=pk)
     if request.method == "POST":
         accion = request.POST.get("accion")
-        if accion == "calcular" and periodo.estatus == "ABIERTO":
+        if accion == "calcular" and periodo.editable:
             prenomina.calcular_periodo(periodo)
             messages.success(request, "Prenómina recalculada con las checadas, ausencias y horas extra autorizadas.")
-        elif accion == "autorizar" and periodo.estatus == "ABIERTO":
+        elif apps.is_installed("nomina_fiscal") and accion in ("autorizar", "reabrir"):
+            # Con la nómina fiscal, autorizar y reabrir pasan por el cierre (pólizas, tesorería, timbrado)
+            if accion == "reabrir":
+                from nomina_fiscal.servicios import cierre
+                try:
+                    cierre.reabrir(periodo, request.user)
+                    messages.success(request, "Periodo reabierto; pólizas y movimientos reversados.")
+                except ValidationError as e:
+                    for m in e.messages:
+                        messages.error(request, m)
+                return redirect("periodo_detalle", pk=pk)
+            return redirect("nomina_cierre", pk=pk)
+        elif accion == "autorizar" and periodo.editable:
             prenomina.calcular_periodo(periodo)
             periodo.estatus = "AUTORIZADO"
             periodo.save()
@@ -698,10 +712,11 @@ def periodo_detalle(request, pk):
                                         ocurrida_en__lt=_rango_dia(periodo.fecha_fin)[1]).count()
     pendientes += SolicitudHorasExtra.objects.filter(estatus="PENDIENTE", fecha__range=(periodo.fecha_inicio, periodo.fecha_fin)).count()
     totales = {k: sum(getattr(p, k) for p in pres) for k in
-               ("faltas", "retardos", "horas_extra_dobles", "horas_extra_triples", "domingos", "dias_vacaciones", "total_percepciones")}
+               ("faltas", "retardos", "horas_extra_dobles", "horas_extra_triples", "domingos", "dias_vacaciones", "total_percepciones", "neto")}
     return render(request, "personal/periodo_detalle.html", {
         "titulo": f"Prenómina · {periodo}", "periodo": periodo, "pres": pres, "totales": totales,
         "pendientes": pendientes, "conceptos": ConceptoCONTPAQi.objects.all(), "generado": timezone.now(),
+        "fiscal": apps.is_installed("nomina_fiscal"),
     })
 
 

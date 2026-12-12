@@ -24,12 +24,31 @@ class EmpleadoForm(forms.ModelForm):
         fields = ["nombre", "apellidos", "fecha_nacimiento", "curp", "rfc", "nss", "telefono_whatsapp", "email",
                   "fecha_ingreso", "fecha_antiguedad", "departamento", "puesto", "sucursal", "modalidad",
                   "sitio_campo", "horario", "supervisor", "salario_diario", "sdi", "esquema_pago", "isr_tipo", "isr_valor",
-                  "imss_cuota", "caja_ahorro_tipo", "caja_ahorro_valor", "contpaqi_codigo", "pin_reloj"]
+                  "imss_cuota", "caja_ahorro_tipo", "caja_ahorro_valor", "contpaqi_codigo", "pin_reloj",
+                  # Datos fiscales para timbrar (CFDI 4.0 + Nómina 1.2)
+                  "empresa", "nombre_fiscal", "codigo_postal_fiscal", "regimen_fiscal", "tipo_contrato", "tipo_regimen",
+                  "tipo_jornada", "sindicalizado", "riesgo_puesto", "entidad_federativa", "zona_salario",
+                  "factor_integracion", "sdi_manual", "banco_sat", "cuenta_bancaria", "clabe"]
         widgets = {"fecha_nacimiento": Fecha(), "fecha_ingreso": Fecha(), "fecha_antiguedad": Fecha()}
+
+    FISCALES = ("empresa", "nombre_fiscal", "codigo_postal_fiscal", "regimen_fiscal", "tipo_contrato", "tipo_regimen",
+                "tipo_jornada", "sindicalizado", "riesgo_puesto", "entidad_federativa", "zona_salario", "esquema_pago",
+                "factor_integracion", "sdi", "sdi_manual", "banco_sat", "cuenta_bancaria", "clabe", "caja_ahorro_tipo",
+                "caja_ahorro_valor")
+    CON_DEFAULT = ("regimen_fiscal", "tipo_contrato", "tipo_regimen", "tipo_jornada", "zona_salario")
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
         self.fields["esquema_pago"].required = False
+        for f in self.CON_DEFAULT:
+            self.fields[f].required = False
+
+    def clean(self):
+        d = super().clean()
+        for f in self.CON_DEFAULT:  # vacío = el valor por defecto del SAT (605, 01, 02, 01, zona general)
+            if not d.get(f):
+                d[f] = Empleado._meta.get_field(f).default
+        return d
 
     def clean_esquema_pago(self):
         return self.cleaned_data.get("esquema_pago") or "QUINCENAL"
@@ -113,8 +132,15 @@ class HorasExtraForm(forms.ModelForm):
 class PeriodoForm(forms.ModelForm):
     class Meta:
         model = PeriodoNomina
-        fields = ["ejercicio", "numero", "fecha_inicio", "fecha_fin"]
-        widgets = {"fecha_inicio": Fecha(), "fecha_fin": Fecha()}
+        fields = ["ejercicio", "numero", "fecha_inicio", "fecha_fin", "periodicidad", "fecha_pago", "empresa"]
+        widgets = {"fecha_inicio": Fecha(), "fecha_fin": Fecha(), "fecha_pago": Fecha()}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields["periodicidad"].required = False
+
+    def clean_periodicidad(self):
+        return self.cleaned_data.get("periodicidad") or "04"
 
     def clean(self):
         d = super().clean()

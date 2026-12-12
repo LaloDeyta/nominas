@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import Group, User
+from django.apps import apps
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -64,6 +65,18 @@ def quincena(fecha):
     return date(fecha.year, fecha.month, 16), ultimo, (fecha.month - 1) * 2 + 2
 
 
+def recargar_catalogos_de_migraciones():
+    """flush borra también lo que sembraron las migraciones (formatos ZD, tablas fiscales): se repone."""
+    from importlib import import_module
+    for app, modulo in (("empresas", "empresas.migrations.0002_plantillas_base_zada"),
+                        ("nomina_fiscal", "nomina_fiscal.migrations.0003_plantilla_recibo")):
+        if apps.is_installed(app):
+            import_module(modulo).crear(apps, None)
+    if apps.is_installed("nomina_fiscal"):
+        from nomina_fiscal.servicios.tablas import asegurar_datos_base
+        asegurar_datos_base()
+
+
 class Command(BaseCommand):
     help = "Borra la base de la demo y carga datos ficticios"
 
@@ -74,6 +87,7 @@ class Command(BaseCommand):
     def handle(self, *args, **o):
         rnd = random.Random(o["semilla"])
         call_command("flush", interactive=False, verbosity=0)
+        recargar_catalogos_de_migraciones()
         ahora = timezone.localtime()
         hoy = ahora.date()
         self.stdout.write("Catálogos…")
@@ -282,8 +296,14 @@ class Command(BaseCommand):
             if p.fecha_inicio <= hoy:
                 prenomina.calcular_periodo(p)
         prev = PeriodoNomina.objects.get(fecha_inicio=ini_prev)
-        prev.estatus = "AUTORIZADO"
-        prev.save()
+        if apps.is_installed("nomina_fiscal"):
+            # Empresa ficticia con timbrado simulado; el periodo anterior se autoriza con pólizas y tesorería
+            from nomina_fiscal.servicios import cierre, demo
+            demo.preparar_empresa_demo()
+            cierre.autorizar(prev, "NATIVA", rh)
+        else:
+            prev.estatus = "AUTORIZADO"
+            prev.save()
         self.stdout.write(self.style.SUCCESS(
             f"Listo: {Empleado.objects.count()} empleados, {Checada.objects.count()} checadas, "
             f"{Checada.objects.filter(estatus='PENDIENTE').count()} por autorizar. Usuarios: rh / supervisor (contraseña: la indicada)."))

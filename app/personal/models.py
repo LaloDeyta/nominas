@@ -9,6 +9,7 @@ import json
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.validators import RegexValidator
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -137,6 +138,16 @@ class Empleado(models.Model):
     ESTATUS = [("ACTIVO", "Activo"), ("BAJA", "Baja")]
     ESQUEMAS = [("SEMANAL", "Semanal"), ("QUINCENAL", "Quincenal")]
     TIPO_MONTO = [("PORCENTAJE", "Porcentaje"), ("MONTO", "Monto fijo")]
+    TIPOS_CONTRATO = [("01", "01 Tiempo indeterminado"), ("02", "02 Obra determinada"), ("03", "03 Tiempo determinado"),
+                      ("04", "04 Por temporada"), ("05", "05 Sujeto a prueba"), ("06", "06 Capacitación inicial"),
+                      ("09", "09 Sin relación de trabajo"), ("10", "10 Jubilación/pensión"), ("99", "99 Otro")]
+    TIPOS_REGIMEN = [("02", "02 Sueldos"), ("03", "03 Jubilados"), ("09", "09 Asimilados honorarios"),
+                     ("99", "99 Otro")]
+    TIPOS_JORNADA = [("01", "01 Diurna"), ("02", "02 Nocturna"), ("03", "03 Mixta"), ("04", "04 Por hora"),
+                     ("05", "05 Reducida"), ("06", "06 Continuada"), ("07", "07 Partida"), ("08", "08 Por turnos"),
+                     ("99", "99 Otra")]
+    RIESGOS_PUESTO = [("1", "Clase I"), ("2", "Clase II"), ("3", "Clase III"), ("4", "Clase IV"), ("5", "Clase V")]
+    ZONAS_SALARIO = [("GENERAL", "Resto del país"), ("FRONTERA", "Zona libre de la frontera norte")]
 
     numero = models.CharField("ID de empleado", max_length=20, unique=True, editable=False)
     nombre = models.CharField(max_length=80)
@@ -177,8 +188,39 @@ class Empleado(models.Model):
     estatus = models.CharField(max_length=10, choices=ESTATUS, default="ACTIVO")
     creado_en = models.DateTimeField(auto_now_add=True)
 
+    # ---- Datos fiscales para CFDI 4.0 + Complemento de Nómina 1.2 (catálogos del SAT)
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, null=True, blank=True,
+                                related_name="empleados", help_text="Empresa patrón (RFC que timbra su nómina)")
+    nombre_fiscal = models.CharField(max_length=254, blank=True, default="",
+                                     help_text="Tal como aparece en la Constancia de Situación Fiscal")
+    codigo_postal_fiscal = models.CharField("CP fiscal", max_length=5, blank=True, default="",
+                                            validators=[RegexValidator(r"^\d{5}$", "5 dígitos")])
+    regimen_fiscal = models.CharField(max_length=3, default="605", help_text="c_RegimenFiscal: 605 Sueldos y salarios")
+    tipo_contrato = models.CharField(max_length=2, choices=TIPOS_CONTRATO, default="01")
+    tipo_regimen = models.CharField(max_length=2, choices=TIPOS_REGIMEN, default="02")
+    tipo_jornada = models.CharField(max_length=2, choices=TIPOS_JORNADA, default="01")
+    sindicalizado = models.BooleanField(default=False)
+    riesgo_puesto = models.CharField(max_length=1, choices=RIESGOS_PUESTO, blank=True, default="",
+                                     help_text="Vacío = el de la empresa")
+    entidad_federativa = models.CharField("Entidad (c_Estado)", max_length=3, blank=True, default="",
+                                          help_text="Donde presta el servicio, ej. NLE")
+    zona_salario = models.CharField(max_length=8, choices=ZONAS_SALARIO, default="GENERAL")
+    factor_integracion = models.DecimalField(max_digits=7, decimal_places=4, null=True, blank=True,
+                                             help_text="Vacío = se calcula por antigüedad y prestaciones de la empresa")
+    sdi_manual = models.BooleanField("SDI fijo a mano", default=False,
+                                     help_text="Si está marcado, se usa el SDI capturado y no el calculado")
+    banco_sat = models.CharField("Banco (c_Banco)", max_length=3, blank=True, default="")
+    cuenta_bancaria = models.CharField(max_length=20, blank=True, default="")
+    clabe = models.CharField("CLABE", max_length=18, blank=True, default="",
+                             validators=[RegexValidator(r"^\d{18}$", "18 dígitos")])
+
     class Meta:
         ordering = ["numero"]
+
+    @property
+    def periodicidad_sat(self):
+        """c_PeriodicidadPago: 02 semanal, 04 quincenal."""
+        return "02" if self.esquema_pago == "SEMANAL" else "04"
 
     def __str__(self):
         return f"{self.numero} · {self.nombre_completo}"
@@ -431,13 +473,29 @@ class Ausencia(models.Model):
 
 # --------------------------------------------------------------------- Nómina
 class PeriodoNomina(models.Model):
-    ESTATUS = [("ABIERTO", "Abierto"), ("AUTORIZADO", "Prenómina autorizada"), ("ENVIADO", "Enviado a CONTPAQi")]
+    ESTATUS = [("ABIERTO", "Abierto"), ("CALCULADO", "Calculado"), ("AUTORIZADO", "Autorizado y contabilizado"),
+               ("TIMBRADO", "Timbrado en Zada"), ("CERRADO_EXTERNO", "Cerrado - Enviado a Timbrado Externo"),
+               ("PAGADO", "Pagado")]
+    EDITABLES = ("ABIERTO", "CALCULADO")
+    MODALIDADES = [("NATIVA", "Timbrar en Zada ERP"), ("HIBRIDA", "Exportar a CONTPAQi y timbrar allá")]
+    PERIODICIDADES = [("02", "Semanal"), ("04", "Quincenal")]
     ejercicio = models.PositiveIntegerField()
     numero = models.PositiveIntegerField()
     tipo = models.CharField(max_length=2, default="04", help_text="Tipo de periodo CONTPAQi: 04 = quincenal")
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField()
-    estatus = models.CharField(max_length=12, choices=ESTATUS, default="ABIERTO")
+    estatus = models.CharField(max_length=16, choices=ESTATUS, default="ABIERTO")
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, null=True, blank=True,
+                                related_name="periodos_nomina", help_text="Vacío = todos los empleados (demo)")
+    periodicidad = models.CharField(max_length=2, choices=PERIODICIDADES, default="04",
+                                    help_text="c_PeriodicidadPago del SAT")
+    tipo_nomina = models.CharField(max_length=1, choices=[("O", "Ordinaria"), ("E", "Extraordinaria")], default="O")
+    fecha_pago = models.DateField(null=True, blank=True, help_text="Vacío = último día del periodo")
+    modalidad_cierre = models.CharField(max_length=8, choices=MODALIDADES, blank=True, default="")
+    cerrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="+")
+    cerrado_en = models.DateTimeField(null=True, blank=True)
+    revision = models.PositiveSmallIntegerField(default=0, help_text="Sube cada vez que se reabre y se reversa")
 
     class Meta:
         verbose_name = "periodo de nómina"
@@ -446,11 +504,25 @@ class PeriodoNomina(models.Model):
         ordering = ["-fecha_inicio"]
 
     def __str__(self):
-        return f"N {self.numero:02d} {self.tipo} Quincenal {self.ejercicio} ({self.fecha_inicio:%d/%m} al {self.fecha_fin:%d/%m})"
+        return (f"N {self.numero:02d} {self.tipo} {self.get_periodicidad_display()} {self.ejercicio} "
+                f"({self.fecha_inicio:%d/%m} al {self.fecha_fin:%d/%m})")
 
     @property
     def dias(self):
         return (self.fecha_fin - self.fecha_inicio).days + 1
+
+    @property
+    def dias_base(self):
+        """Días que se pagan: 15 por quincena (como CONTPAQi) o los días naturales del periodo semanal."""
+        return 15 if self.periodicidad == "04" else self.dias
+
+    @property
+    def editable(self):
+        return self.estatus in self.EDITABLES
+
+    @property
+    def fecha_de_pago(self):
+        return self.fecha_pago or self.fecha_fin
 
 
 class ConceptoCONTPAQi(models.Model):
@@ -487,8 +559,26 @@ class Prenomina(models.Model):
     descansos_laborados = models.PositiveIntegerField(default=0)
     festivos_laborados = models.PositiveIntegerField(default=0)
     total_percepciones = models.DecimalField(max_digits=12, decimal_places=2, default=0)
-    total_deducciones = models.DecimalField("Deducciones de referencia", max_digits=12, decimal_places=2, default=0)
+    total_deducciones = models.DecimalField("Deducciones", max_digits=12, decimal_places=2, default=0)
     calculado_en = models.DateTimeField(auto_now=True)
+    # ---- Resultado fiscal (nomina_fiscal)
+    total_otros_pagos = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_gravado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_exento = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    factor_integracion = models.DecimalField(max_digits=7, decimal_places=4, null=True, blank=True)
+    sdi = models.DecimalField("SDI", max_digits=10, decimal_places=2, null=True, blank=True)
+    sbc = models.DecimalField("SBC", max_digits=10, decimal_places=2, null=True, blank=True)
+    dias_cotizados = models.DecimalField(max_digits=6, decimal_places=3, default=0)
+    isr_tarifa = models.DecimalField("ISR según tarifa", max_digits=12, decimal_places=2, default=0)
+    subsidio_causado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    isr_retenido = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    imss_obrero = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    imss_patronal = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Sin INFONAVIT")
+    infonavit_patronal = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    desglose_imss = models.JSONField(default=dict, blank=True)
+    ajuste_neto = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    neto = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    notas_fiscales = models.JSONField(default=list, blank=True)
 
     class Meta:
         unique_together = [("periodo", "empleado")]
@@ -497,8 +587,13 @@ class Prenomina(models.Model):
 
 class PrenominaLinea(models.Model):
     prenomina = models.ForeignKey(Prenomina, on_delete=models.CASCADE, related_name="lineas")
-    tipo = models.CharField(max_length=1, choices=[("P", "Percepción"), ("D", "Deducción")], default="P")
+    tipo = models.CharField(max_length=1, choices=[("P", "Percepción"), ("D", "Deducción"), ("O", "Otro pago")],
+                            default="P")
     concepto = models.CharField(max_length=40)
+    clave_concepto = models.CharField(max_length=30, blank=True, default="",
+                                      help_text="Clave interna del catálogo conceptos_nomina (lleva la clave SAT)")
+    importe_gravado = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    importe_exento = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     detalle = models.CharField(max_length=120, blank=True)
     cantidad = models.DecimalField(max_digits=8, decimal_places=3, default=0)
     unidad = models.CharField(max_length=10, blank=True)

@@ -9,3 +9,6 @@ whitenoise>=6.7
 weasyprint>=66
 segno>=1.6
 num2words>=0.5.13
+# Nómina fiscal: XML CFDI 4.0 + Nómina 1.2 y sellado con el CSD
+lxml>=5.2
+cryptography>=42
