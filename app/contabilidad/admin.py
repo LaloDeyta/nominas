@@ -11,7 +11,7 @@ class PolizaDetalleInline(admin.TabularInline):
 @admin.register(models.Poliza)
 class PolizaAdmin(admin.ModelAdmin):
     list_display = ("tipo", "folio", "fecha", "concepto", "total_debe", "total_haber", "estatus")
-    list_filter = ("tipo", "estatus", "ejercicio", "mes")
+    list_filter = ("empresa", "tipo", "estatus", "ejercicio", "mes")
     inlines = [PolizaDetalleInline]
 
 

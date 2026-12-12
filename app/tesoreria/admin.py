@@ -6,7 +6,7 @@ from . import models
 @admin.register(models.MovimientoTesoreria)
 class MovimientoAdmin(admin.ModelAdmin):
     list_display = ("fecha", "cuenta_bancaria", "tipo", "monto", "operacion", "estatus", "referencia")
-    list_filter = ("cuenta_bancaria", "estatus", "operacion", "tipo")
+    list_filter = ("empresa", "cuenta_bancaria", "estatus", "operacion", "tipo")
     search_fields = ("referencia", "descripcion", "contraparte_nombre")
 
 

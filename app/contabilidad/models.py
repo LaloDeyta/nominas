@@ -1,8 +1,9 @@
 """Contabilidad invisible: catálogo, reglas y pólizas de partida doble.
 
-Mismo esquema que docs/tesoreria/esquema.sql (db_table idénticos). En
-PostgreSQL la migración 0002 instala los triggers de cuadre e inmutabilidad;
-en SQLite (demo) la validación vive en `Poliza.contabilizar()`.
+Mismo esquema que docs/tesoreria/esquema.sql (db_table idénticos). Todo es por
+empresa (RFC): catálogo, periodos, categorías, reglas y folios de pólizas. En
+PostgreSQL las migraciones 0002 instalan los triggers de cuadre, inmutabilidad
+y misma empresa; en SQLite (demo) la validación vive en `Poliza.contabilizar()`.
 """
 from decimal import Decimal
 
@@ -20,7 +21,8 @@ class CuentaContable(models.Model):
     TIPOS = [("ACTIVO", "Activo"), ("PASIVO", "Pasivo"), ("CAPITAL", "Capital"), ("INGRESO", "Ingreso"),
              ("COSTO", "Costo"), ("GASTO", "Gasto"), ("ORDEN", "Orden")]
 
-    codigo = models.CharField(max_length=30, unique=True)
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="cuentas_contables")
+    codigo = models.CharField(max_length=30)
     nombre = models.CharField(max_length=150)
     codigo_agrupador_sat = models.CharField("Código agrupador SAT", max_length=10, blank=True, default="")
     naturaleza = models.CharField(max_length=1, choices=NATURALEZA)
@@ -33,6 +35,7 @@ class CuentaContable(models.Model):
 
     class Meta:
         db_table = "catalogo_cuentas"
+        unique_together = [("empresa", "codigo")]
         verbose_name = "cuenta contable"
         verbose_name_plural = "catálogo de cuentas"
         ordering = ["codigo"]
@@ -43,6 +46,7 @@ class CuentaContable(models.Model):
 
 
 class PeriodoContable(models.Model):
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="periodos_contables")
     ejercicio = models.PositiveSmallIntegerField()
     mes = models.PositiveSmallIntegerField(help_text="13 = ajustes de cierre")
     cerrado = models.BooleanField(default=False)
@@ -51,14 +55,15 @@ class PeriodoContable(models.Model):
 
     class Meta:
         db_table = "periodos_contables"
-        unique_together = [("ejercicio", "mes")]
+        unique_together = [("empresa", "ejercicio", "mes")]
         constraints = [models.CheckConstraint(condition=Q(mes__gte=1, mes__lte=13), name="periodo_mes_rango")]
 
 
 class ComprobanteFiscal(models.Model):
     """CFDI (XML) emitido o recibido. Se guarda la ruta del XML, no el archivo."""
     TIPOS = [("I", "Ingreso"), ("E", "Egreso"), ("P", "Pago"), ("N", "Nómina"), ("T", "Traslado")]
-    uuid = models.UUIDField("UUID (folio fiscal)", unique=True)
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="comprobantes")
+    uuid = models.UUIDField("UUID (folio fiscal)")
     tipo = models.CharField(max_length=1, choices=TIPOS)
     rfc_emisor = models.CharField(max_length=13)
     rfc_receptor = models.CharField(max_length=13)
@@ -77,6 +82,7 @@ class ComprobanteFiscal(models.Model):
 
     class Meta:
         db_table = "comprobantes_fiscales"
+        unique_together = [("empresa", "uuid")]
         verbose_name = "comprobante fiscal (CFDI)"
         verbose_name_plural = "comprobantes fiscales (CFDI)"
         indexes = [models.Index(fields=["rfc_emisor", "fecha"], name="comprobantes_rfc_fecha_idx")]
@@ -85,6 +91,7 @@ class ComprobanteFiscal(models.Model):
 class CategoriaMovimiento(models.Model):
     """Lo que el usuario elige ("Gasolina", "Comisión bancaria"); aquí vive la cuenta contable."""
     TIPOS = [("I", "Ingreso"), ("E", "Egreso")]
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="categorias")
     nombre = models.CharField(max_length=80)
     tipo = models.CharField(max_length=1, choices=TIPOS)
     cuenta_contable = models.ForeignKey(CuentaContable, on_delete=models.PROTECT)
@@ -97,7 +104,7 @@ class CategoriaMovimiento(models.Model):
         db_table = "categorias_movimiento"
         verbose_name = "categoría de movimiento"
         verbose_name_plural = "categorías de movimiento"
-        unique_together = [("nombre", "tipo")]
+        unique_together = [("empresa", "nombre", "tipo")]
         ordering = ["tipo", "nombre"]
 
     def __str__(self):
@@ -107,7 +114,8 @@ class CategoriaMovimiento(models.Model):
 class ReglaContable(models.Model):
     """Traduce un evento de negocio a una póliza. El usuario nunca la ve; la configura el contador."""
     TIPO_POLIZA = [("I", "Ingreso"), ("E", "Egreso"), ("D", "Diario")]
-    evento = models.CharField(max_length=40, help_text="DISPERSION_NOMINA, COBRO, GASTO, TRASPASO_SALIDA...")
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="reglas_contables")
+    evento = models.CharField(max_length=40, help_text="DISPERSION_NOMINA, NOMINA_PROVISION, COBRO, GASTO...")
     nombre = models.CharField(max_length=120)
     condiciones = models.JSONField(default=dict, blank=True, help_text='Ej. {"categoria_id": 7}')
     prioridad = models.PositiveSmallIntegerField(default=100, help_text="Menor = se evalúa primero")
@@ -122,7 +130,7 @@ class ReglaContable(models.Model):
         verbose_name = "regla contable"
         verbose_name_plural = "reglas contables"
         ordering = ["evento", "prioridad"]
-        indexes = [models.Index(fields=["evento", "prioridad"], condition=Q(activa=True), name="reglas_evento_idx")]
+        indexes = [models.Index(fields=["empresa", "evento", "prioridad"], condition=Q(activa=True), name="reglas_evento_idx")]
         constraints = [models.CheckConstraint(
             condition=Q(vigente_hasta__isnull=True) | Q(vigente_hasta__gte=models.F("vigente_desde")),
             name="reglas_vigencia_valida")]
@@ -141,8 +149,8 @@ class ReglaContableLinea(models.Model):
     lado = models.CharField(max_length=1, choices=LADOS)
     fuente_cuenta = models.CharField(max_length=20, choices=FUENTES)
     cuenta = models.ForeignKey(CuentaContable, on_delete=models.PROTECT, null=True, blank=True)
-    campo_importe = models.CharField(max_length=30, default="monto",
-                                     help_text="monto | subtotal | iva | retencion_isr | ...")
+    campo_importe = models.CharField(max_length=60, default="monto",
+                                     help_text="monto | iva | nomina.percepciones.sueldo | nomina.deducciones.isr ...")
     factor = models.DecimalField(max_digits=8, decimal_places=6, default=Decimal("1"))
     concepto_plantilla = models.CharField(max_length=200, blank=True, default="")
 
@@ -158,6 +166,7 @@ class ReglaContableLinea(models.Model):
 class Poliza(models.Model):
     TIPOS = [("I", "Ingreso"), ("E", "Egreso"), ("D", "Diario")]
     ESTATUS = [("BORRADOR", "Borrador"), ("CONTABILIZADA", "Contabilizada"), ("CANCELADA", "Cancelada")]
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="polizas")
     tipo = models.CharField(max_length=1, choices=TIPOS)
     ejercicio = models.PositiveSmallIntegerField()
     mes = models.PositiveSmallIntegerField()
@@ -180,7 +189,7 @@ class Poliza(models.Model):
     class Meta:
         db_table = "polizas_contables"
         verbose_name = "póliza"
-        unique_together = [("tipo", "ejercicio", "mes", "folio")]
+        unique_together = [("empresa", "tipo", "ejercicio", "mes", "folio")]
         ordering = ["-fecha", "tipo", "-folio"]
         indexes = [models.Index(fields=["fecha"], name="polizas_fecha_idx"),
                    models.Index(fields=["origen_sistema", "origen_tipo", "origen_id"], name="polizas_origen_idx")]
@@ -199,8 +208,9 @@ class Poliza(models.Model):
         self.total_debe, self.total_haber = t["d"] or CERO, t["h"] or CERO
 
     @classmethod
-    def siguiente_folio(cls, tipo, ejercicio, mes):
-        ultimo = (cls.objects.select_for_update().filter(tipo=tipo, ejercicio=ejercicio, mes=mes)
+    def siguiente_folio(cls, empresa, tipo, ejercicio, mes):
+        """Cada empresa lleva sus propios folios por tipo y mes."""
+        ultimo = (cls.objects.select_for_update().filter(empresa=empresa, tipo=tipo, ejercicio=ejercicio, mes=mes)
                   .order_by("-folio").values_list("folio", flat=True).first())
         return (ultimo or 0) + 1
 
@@ -209,11 +219,14 @@ class Poliza(models.Model):
         """Valida Debe = Haber, renglones y cuentas. En PostgreSQL el trigger repite la validación."""
         if self.estatus != "BORRADOR":
             raise ValidationError(f"La póliza ya está {self.get_estatus_display().lower()}.")
-        if PeriodoContable.objects.filter(ejercicio=self.ejercicio, mes=self.mes, cerrado=True).exists():
+        if PeriodoContable.objects.filter(empresa_id=self.empresa_id, ejercicio=self.ejercicio, mes=self.mes,
+                                          cerrado=True).exists():
             raise ValidationError(f"El periodo {self.mes}/{self.ejercicio} está cerrado.")
         detalles = list(self.detalles.select_related("cuenta"))
         if len(detalles) < 2:
             raise ValidationError("La póliza necesita al menos dos renglones.")
+        if any(d.cuenta.empresa_id != self.empresa_id for d in detalles):
+            raise ValidationError("La póliza usa una cuenta contable de otra empresa.")
         if any(not (d.cuenta.afectable and d.cuenta.activa) for d in detalles):
             raise ValidationError("La póliza usa una cuenta acumulativa o inactiva.")
         self.recalcular_totales()
@@ -230,8 +243,8 @@ class Poliza(models.Model):
             raise ValidationError("Solo se reversa una póliza contabilizada.")
         fecha = fecha or timezone.localdate()
         espejo = Poliza.objects.create(
-            tipo="D", ejercicio=fecha.year, mes=fecha.month, fecha=fecha,
-            folio=Poliza.siguiente_folio("D", fecha.year, fecha.month),
+            empresa=self.empresa, tipo="D", ejercicio=fecha.year, mes=fecha.month, fecha=fecha,
+            folio=Poliza.siguiente_folio(self.empresa, "D", fecha.year, fecha.month),
             concepto=f"Reversa de {self.tipo}-{self.folio}: {self.concepto}"[:300], generada_por="MANUAL",
             origen_sistema=self.origen_sistema, origen_tipo=self.origen_tipo, origen_id=self.origen_id,
             reversa_de=self, creado_por=usuario)

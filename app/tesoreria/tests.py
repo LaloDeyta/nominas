@@ -11,7 +11,8 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
 
-from contabilidad.models import CuentaContable, PeriodoContable, Poliza, PolizaDetalle
+from contabilidad.models import CategoriaMovimiento, CuentaContable, PeriodoContable, Poliza, PolizaDetalle
+from empresas.models import Empresa
 from personal.models import PeriodoNomina
 from tesoreria.models import (Conciliacion, ConciliacionPartida, CuentaBancaria, DetalleExtracto,
                               ExtractoBancario, LoteDispersion, MovimientoTesoreria)
@@ -23,18 +24,21 @@ ES_PG = connection.vendor == "postgresql"
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.bancos = CuentaContable.objects.create(codigo="102", nombre="Bancos", naturaleza="D",
+        cls.empresa = Empresa.objects.create(rfc="ZAD010101AB1", razon_social="Zada Demo SA de CV", prefijo="ZAD")
+        cls.otra = Empresa.objects.create(rfc="OTR010101AB2", razon_social="Otra Demo SA de CV", prefijo="OTR")
+        cls.bancos = CuentaContable.objects.create(empresa=cls.empresa, codigo="102", nombre="Bancos", naturaleza="D",
                                                    tipo="ACTIVO", afectable=False)
-        cls.bbva = CuentaContable.objects.create(codigo="102.01", nombre="BBVA", naturaleza="D", tipo="ACTIVO",
+        cls.bbva = CuentaContable.objects.create(empresa=cls.empresa, codigo="102.01", nombre="BBVA", naturaleza="D", tipo="ACTIVO",
                                                  padre=cls.bancos, nivel=2)
-        cls.sueldos = CuentaContable.objects.create(codigo="210.01", nombre="Sueldos por pagar", naturaleza="A",
+        cls.sueldos = CuentaContable.objects.create(empresa=cls.empresa, codigo="210.01", nombre="Sueldos por pagar", naturaleza="A",
                                                     tipo="PASIVO")
-        cls.cuenta = CuentaBancaria.objects.create(nombre="BBVA Operativa", tipo="BANCO", banco="BBVA",
+        cls.cuenta = CuentaBancaria.objects.create(empresa=cls.empresa, nombre="BBVA Operativa", tipo="BANCO", banco="BBVA",
                                                    saldo_inicial=D("10000"), fecha_saldo_inicial=date(2026, 12, 1),
                                                    cuenta_contable=cls.bbva)
 
     def poliza(self, debe, haber, cuenta_haber=None):
-        p = Poliza.objects.create(tipo="E", ejercicio=2026, mes=12, folio=Poliza.siguiente_folio("E", 2026, 12),
+        p = Poliza.objects.create(empresa=self.empresa, tipo="E", ejercicio=2026, mes=12,
+                                  folio=Poliza.siguiente_folio(self.empresa, "E", 2026, 12),
                                   fecha=date(2026, 12, 12), concepto="Dispersión nómina N 23")
         PolizaDetalle.objects.create(poliza=p, renglon=1, cuenta=self.sueldos, debe=debe)
         PolizaDetalle.objects.create(poliza=p, renglon=2, cuenta=cuenta_haber or self.bbva, haber=haber)
@@ -76,8 +80,8 @@ class PolizaTests(Base):
             p.contabilizar()
 
     def test_periodo_cerrado(self):
-        PeriodoContable.objects.create(ejercicio=2026, mes=12, cerrado=True)
-        p = Poliza(tipo="E", ejercicio=2026, mes=12, folio=1, fecha=date(2026, 12, 12), concepto="x")
+        PeriodoContable.objects.create(empresa=self.empresa, ejercicio=2026, mes=12, cerrado=True)
+        p = Poliza(empresa=self.empresa, tipo="E", ejercicio=2026, mes=12, folio=1, fecha=date(2026, 12, 12), concepto="x")
         if ES_PG:
             with self.assertRaises(Exception), transaction.atomic():
                 p.save()
@@ -122,15 +126,15 @@ class TesoreriaTests(Base):
             self.mov("50000", operacion="DISPERSION_NOMINA")
         periodo = PeriodoNomina.objects.create(ejercicio=2026, numero=23, fecha_inicio=date(2026, 12, 1),
                                                fecha_fin=date(2026, 12, 15))
-        lote = LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="CONTPAQI",
+        lote = LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="ARCHIVO",
                                              fecha_pago=date(2026, 12, 15))
         self.mov("50000", operacion="DISPERSION_NOMINA", lote_dispersion=lote)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="PRENOMINA",
+            LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="NOMINA",
                                           fecha_pago=date(2026, 12, 15))
         lote.estatus = "CANCELADO"
         lote.save()
-        LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="PRENOMINA",
+        LoteDispersion.objects.create(periodo_nomina=periodo, cuenta_bancaria=self.cuenta, fuente="NOMINA",
                                       fecha_pago=date(2026, 12, 15))
 
 
@@ -185,3 +189,42 @@ class ConciliacionTests(Base):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Conciliacion.objects.create(cuenta_bancaria=self.cuenta, nivel=0, estatus="confirmada",
                                         total_banco=D("100"), total_libros=D("99"))
+
+
+class MultiempresaTests(Base):
+    def test_cada_empresa_tiene_su_catalogo_y_sus_folios(self):
+        CuentaContable.objects.create(empresa=self.otra, codigo="102.01", nombre="BBVA", naturaleza="D", tipo="ACTIVO")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            CuentaContable.objects.create(empresa=self.empresa, codigo="102.01", nombre="Repetida",
+                                          naturaleza="D", tipo="ACTIVO")
+        self.poliza(D("1"), D("1"))
+        self.assertEqual(Poliza.siguiente_folio(self.empresa, "E", 2026, 12), 2)
+        self.assertEqual(Poliza.siguiente_folio(self.otra, "E", 2026, 12), 1)
+
+    def test_poliza_no_mezcla_cuentas_de_otra_empresa(self):
+        ajena = CuentaContable.objects.create(empresa=self.otra, codigo="102.09", nombre="Banco ajeno",
+                                              naturaleza="D", tipo="ACTIVO")
+        if ES_PG:
+            with self.assertRaises(Exception), transaction.atomic():
+                self.poliza(D("5"), D("5"), cuenta_haber=ajena)
+        else:
+            p = self.poliza(D("5"), D("5"), cuenta_haber=ajena)
+            with self.assertRaisesMessage(ValidationError, "otra empresa"):
+                p.contabilizar()
+
+    def test_movimiento_hereda_la_empresa_de_su_cuenta(self):
+        m = self.mov("100")
+        self.assertEqual(m.empresa_id, self.empresa.id)
+        gasolina_ajena = CategoriaMovimiento.objects.create(
+            empresa=self.otra, nombre="Gasolina", tipo="E",
+            cuenta_contable=CuentaContable.objects.create(empresa=self.otra, codigo="601.01", nombre="Combustible",
+                                                          naturaleza="D", tipo="GASTO"))
+        with self.assertRaises(ValidationError):
+            self.mov("100", categoria=gasolina_ajena)
+
+    @skipUnless(ES_PG, "Trigger solo en PostgreSQL")
+    def test_trigger_corrige_empresa_aunque_se_salte_el_modelo(self):
+        m = self.mov("100")
+        MovimientoTesoreria.objects.filter(pk=m.pk).update(empresa=self.otra)
+        m.refresh_from_db()
+        self.assertEqual(m.empresa_id, self.empresa.id)

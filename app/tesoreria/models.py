@@ -1,7 +1,8 @@
 """Bancos y tesorería: cuentas, libro auxiliar único, extractos y conciliación.
 
 Mismo esquema que docs/tesoreria/esquema.sql (db_table idénticos). Los montos
-son siempre positivos; el sentido lo da `tipo`.
+son siempre positivos; el sentido lo da `tipo`. Cada cuenta pertenece a una
+empresa (RFC) y sus movimientos heredan esa empresa.
 """
 import hashlib
 import re
@@ -9,6 +10,7 @@ import unicodedata
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -25,7 +27,8 @@ class CuentaBancaria(models.Model):
               ("BANAMEX", "Banamex"), ("HSBC", "HSBC"), ("SCOTIABANK", "Scotiabank"), ("BANBAJIO", "BanBajío"),
               ("INBURSA", "Inbursa"), ("AFIRME", "Afirme"), ("OTRO", "Otro")]
 
-    nombre = models.CharField(max_length=80, unique=True, help_text='Ej. "BBVA Operativa", "Caja chica Apodaca"')
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="cuentas_bancarias")
+    nombre = models.CharField(max_length=80, help_text='Ej. "BBVA Operativa", "Caja chica Apodaca"')
     tipo = models.CharField(max_length=12, choices=TIPOS)
     banco = models.CharField(max_length=20, choices=BANCOS, blank=True, default="")
     clave_banco_sat = models.CharField(max_length=3, blank=True, default="",
@@ -50,6 +53,7 @@ class CuentaBancaria(models.Model):
         verbose_name = "cuenta bancaria o caja"
         verbose_name_plural = "cuentas bancarias y cajas"
         ordering = ["nombre"]
+        unique_together = [("empresa", "nombre")]
         constraints = [models.UniqueConstraint(fields=["clabe"], condition=Q(clabe__isnull=False),
                                                name="cuentas_bancarias_clabe_uq")]
 
@@ -68,8 +72,8 @@ class CuentaBancaria(models.Model):
 
 
 class LoteDispersion(models.Model):
-    """Pago de una nómina: desde la prenómina aprobada o desde el reporte de CONTPAQi."""
-    FUENTES = [("PRENOMINA", "Prenómina aprobada"), ("CONTPAQI", "Reporte de CONTPAQi")]
+    """Pago de una nómina: desde la nómina aprobada en Zada (o un archivo externo durante la migración)."""
+    FUENTES = [("NOMINA", "Nómina aprobada en Zada"), ("ARCHIVO", "Archivo externo")]
     ESTATUS = [("BORRADOR", "Borrador"), ("APROBADO", "Aprobado"), ("PAGADO", "Pagado"), ("CANCELADO", "Cancelado")]
     periodo_nomina = models.ForeignKey("personal.PeriodoNomina", on_delete=models.PROTECT, related_name="dispersiones")
     cuenta_bancaria = models.ForeignKey(CuentaBancaria, on_delete=models.PROTECT)
@@ -98,7 +102,7 @@ class DetalleDispersion(models.Model):
     prenomina = models.ForeignKey("personal.Prenomina", on_delete=models.PROTECT, null=True, blank=True)
     neto = models.DecimalField(max_digits=14, decimal_places=2)
     neto_prenomina = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
-                                         help_text="Para mostrar la diferencia contra CONTPAQi")
+                                         help_text="Para mostrar diferencias si el lote viene de archivo")
     descuento_prestamos = models.DecimalField(max_digits=14, decimal_places=2, default=CERO)
 
     class Meta:
@@ -118,6 +122,8 @@ class MovimientoTesoreria(models.Model):
     ESTATUS = [("pendiente", "Pendiente"), ("en_transito", "En tránsito"), ("conciliado", "Conciliado"),
                ("cancelado", "Cancelado")]
 
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="movimientos_tesoreria",
+                                editable=False, help_text="La de la cuenta; se llena sola")
     cuenta_bancaria = models.ForeignKey(CuentaBancaria, on_delete=models.PROTECT, related_name="movimientos")
     fecha = models.DateField()
     tipo = models.CharField(max_length=1, choices=TIPOS)
@@ -160,6 +166,7 @@ class MovimientoTesoreria(models.Model):
         ordering = ["-fecha", "-id"]
         indexes = [
             models.Index(fields=["cuenta_bancaria", "fecha"], name="mov_cuenta_fecha_idx"),
+            models.Index(fields=["empresa", "fecha"], name="mov_empresa_fecha_idx"),
             models.Index(fields=["cuenta_bancaria", "tipo", "monto", "fecha"], name="mov_por_conciliar_idx",
                          condition=Q(estatus__in=["pendiente", "en_transito"])),
             models.Index(fields=["origen_sistema", "origen_tipo", "origen_id"], name="mov_origen_idx"),
@@ -172,6 +179,13 @@ class MovimientoTesoreria(models.Model):
             models.CheckConstraint(condition=~Q(operacion="DISPERSION_NOMINA") | Q(lote_dispersion__isnull=False),
                                    name="mov_dispersion_con_lote"),
         ]
+
+    def save(self, *args, **kwargs):
+        # Igual que el trigger de PostgreSQL: el movimiento es de la empresa de su cuenta.
+        self.empresa_id = CuentaBancaria.objects.values_list("empresa_id", flat=True).get(pk=self.cuenta_bancaria_id)
+        if self.categoria_id and self.categoria.empresa_id != self.empresa_id:
+            raise ValidationError("La categoría es de otra empresa.")
+        super().save(*args, **kwargs)
 
     def __str__(self):
         signo = "+" if self.tipo == "I" else "−"
@@ -314,10 +328,11 @@ class ConciliacionPartida(models.Model):
 
 class EventoIntegracion(models.Model):
     """Bandeja de entrada de eventos de Zada y de Personal. La clave evita procesar dos veces."""
+    empresa = models.ForeignKey("empresas.Empresa", on_delete=models.PROTECT, related_name="eventos_integracion")
     ESTATUS = [("RECIBIDO", "Recibido"), ("PROCESADO", "Procesado"), ("ERROR", "Error"), ("IGNORADO", "Ignorado")]
     clave_idempotencia = models.CharField(max_length=80, unique=True, help_text="Ej. ZADA:venta:F-1023:cobro:1")
     sistema_origen = models.CharField(max_length=20)
-    evento = models.CharField(max_length=40, help_text="COBRO_VENTA, PAGO_COMPRA, NOMINA_PAGADA...")
+    evento = models.CharField(max_length=40, help_text="COBRO_VENTA, PAGO_COMPRA, NOMINA_AUTORIZADA, NOMINA_PAGADA...")
     payload = models.JSONField()
     estatus = models.CharField(max_length=10, choices=ESTATUS, default="RECIBIDO")
     error = models.TextField(blank=True, default="")
